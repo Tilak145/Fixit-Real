@@ -149,13 +149,13 @@ export function trialEndFor(trialEndsAt: string | null | undefined, nowMs: numbe
 // ---- Founding Pro discount -------------------------------------------------
 
 export const FOUNDING_PERCENT_OFF = 50;
-export const FOUNDING_DISCOUNT_MONTHS = 6;
+export const FOUNDING_DISCOUNT_MONTHS = 2;
 
 /**
- * How long the Stripe coupon must run so six *paid* months are half price.
+ * How long the Stripe coupon must run so two *paid* months are half price.
  * Stripe counts a repeating coupon from checkout, so whole months still left of
- * the free period are added. (A remainder under a month needs nothing: the sixth
- * payment still falls inside six months of checkout.)
+ * the free period are added. (A remainder under a month needs nothing: the second
+ * payment still falls inside two months of checkout.)
  */
 export function foundingCouponMonths(trialEndSeconds: number | undefined, nowMs: number): number {
   if (!trialEndSeconds) return FOUNDING_DISCOUNT_MONTHS;

@@ -363,7 +363,7 @@ test("a running free month carries into the paid plan, so nobody pays twice for 
   assert.equal(soon.stripeCalls("checkout/sessions")[0].form.get("subscription_data[trial_end]"), null);
 });
 
-test("a founding pro pays half for six months on their first plan", async () => {
+test("a founding pro pays half for two months on their first plan", async () => {
   const w = world();
   w.providers.set("user-1", { plan: "founding", trial_ends_at: "2026-01-20T00:00:00Z", founding_trial_used: true });
   const ids = await planPriceIds(w);
@@ -371,20 +371,20 @@ test("a founding pro pays half for six months on their first plan", async () => 
   const coupon = w.stripeCalls("coupons")[0];
   assert.equal(coupon.form.get("percent_off"), "50");
   assert.equal(coupon.form.get("duration"), "repeating");
-  assert.equal(coupon.form.get("duration_in_months"), "6");
+  assert.equal(coupon.form.get("duration_in_months"), "2");
   const sent = w.stripeCalls("checkout/sessions")[0];
-  assert.equal(sent.form.get("discounts[0][coupon]"), "fixit-founding-50-6m");
+  assert.equal(sent.form.get("discounts[0][coupon]"), "fixit-founding-50-2m");
   assert.equal(sent.form.get("allow_promotion_codes"), null, "Stripe refuses both at once");
   // The coupon is made once; finding it already there is fine.
   assert.equal((await post(w, "checkout", { priceId: ids.starter })).status, 200);
 });
 
-test("a longer free period still leaves six paid months at half price", async () => {
+test("a longer free period still leaves two paid months at half price", async () => {
   const w = world();
   w.providers.set("user-1", { plan: "founding", trial_ends_at: "2026-02-25T00:00:00Z", founding_trial_used: true });
   const ids = await planPriceIds(w);
   await post(w, "checkout", { priceId: ids.starter });
-  assert.equal(w.stripeCalls("checkout/sessions")[0].form.get("discounts[0][coupon]"), "fixit-founding-50-7m");
+  assert.equal(w.stripeCalls("checkout/sessions")[0].form.get("discounts[0][coupon]"), "fixit-founding-50-3m");
 });
 
 test("no discount without a founding place, or on a second subscription", async () => {

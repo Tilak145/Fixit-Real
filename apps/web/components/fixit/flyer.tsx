@@ -33,7 +33,7 @@ const SERVICES = [
 ];
 
 const PRO_POINTS = [
-  { title: "1 month free, then half price", text: "The first 100 Founding Pros pay nothing for one month, then 50% off for 6 months. Regular price: Starter $99, Professional $199, Business $399 a month." },
+  { title: "1 month free, then half price", text: "The first 100 Founding Pros pay nothing for one month, then 50% off for 2 months. Regular price: Starter $99, Professional $199, Business $399 a month." },
   { title: "Leads that fit your trade", text: "Requests arrive by service and city, with photos, the problem and a budget range — so you know what you are quoting before you spend time on it." },
   { title: "Your own dashboard", text: "Logo, profile, service area, availability calendar, quoting, appointments, messages and job records in one place." },
   { title: "Fair lead rules", text: "Every lead is counted once. Dispute a lead that is fake or was not yours, see how many become quotes and completed jobs." },
@@ -539,7 +539,7 @@ export function FlyerPage() {
             ))}
           </div>
           <p className="mt-1.5 text-[11px] leading-[1.45] text-[#A7BBD3]">
-            After the free month, the plan you choose is half price for 6 months. Sign up at the site under
+            After the free month, the plan you choose is half price for 2 months. Sign up at the site under
             &ldquo;Grow your business&rdquo;.
           </p>
         </section>
