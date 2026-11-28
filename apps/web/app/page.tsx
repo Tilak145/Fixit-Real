@@ -274,7 +274,7 @@ export default async function HomePage({
       </section>
 
       {/* Why FixIt */}
-      <section className="mx-auto grid w-full max-w-[1280px] items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[440px_minmax(0,1fr)] lg:gap-16 lg:py-20">
+      <section className="mx-auto grid w-full max-w-[1280px] items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-16 lg:py-20">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/assets/cac346852d56c22dda280cbbb86392d83ec74ab6dbea19d462325fc89f7458a9.jpg"
