@@ -184,11 +184,11 @@ export function OnboardingWizard() {
   const { cities, isLoading: citiesLoading } = useCities();
   const [areaState, setAreaState] = useState("");
   const [areaCity, setAreaCity] = useState("");
-  const activeCities = cities.filter((city) => city.is_active);
+  // A pro may also pick a city marked "coming soon": it opens when FixIt approves them.
   const stateOf = (city: { label: string; state: string }) => city.state || stateFromAddress(city.label) || "";
-  const servedStates = [...new Set(activeCities.map(stateOf).filter(Boolean))].sort();
+  const servedStates = [...new Set(cities.map(stateOf).filter(Boolean))].sort();
   const chosenState = servedStates.includes(areaState) ? areaState : servedStates[0] ?? "";
-  const citiesToOffer = activeCities.filter(
+  const citiesToOffer = cities.filter(
     (city) => stateOf(city) === chosenState && !data.cities.includes(city.label),
   );
   // A city that is no longer on the owner's list at all (removed, or typed
@@ -735,6 +735,7 @@ export function OnboardingWizard() {
                       {citiesToOffer.map((city) => (
                         <option key={city.label} value={city.label}>
                           {city.label}
+                          {city.is_active ? "" : " (opens when you're approved)"}
                         </option>
                       ))}
                     </select>
