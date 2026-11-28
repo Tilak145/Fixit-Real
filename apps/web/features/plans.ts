@@ -34,9 +34,9 @@ export const PLANS: Plan[] = [
     label: "Founding Pro",
     price: 0,
     badge: "First 100 pros",
-    tagline: "Your first month is free, then the plan you choose.",
+    tagline: "1 month free, then 50% off for 6 months.",
     features: [
-      "First month free, then $99–$399 a month",
+      "First month free, then 50% off for 6 months",
       "Unlimited lead access in your area",
       "Offer up to 2 services in up to 2 cities",
       "Your profile in search results",

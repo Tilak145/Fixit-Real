@@ -148,7 +148,7 @@ function BusinessMenu({ onChoose }: { onChoose: (mode: Exclude<ProWindowMode, nu
             <span>
               <strong className="block text-[14px] text-secondary">Join as a pro</strong>
               <span className="block text-[12.5px] leading-snug text-muted-foreground">
-                New to FixIt? Create a business account — first 100 pros get 1 month free.
+                New to FixIt? Create a business account — first 100 pros get 1 month free, then 50% off for 6 months.
               </span>
             </span>
           </button>

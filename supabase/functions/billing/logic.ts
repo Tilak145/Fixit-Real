@@ -146,6 +146,30 @@ export function trialEndFor(trialEndsAt: string | null | undefined, nowMs: numbe
   return seconds >= Math.floor(nowMs / 1000) + 49 * HOUR ? seconds : undefined;
 }
 
+// ---- Founding Pro discount -------------------------------------------------
+
+export const FOUNDING_PERCENT_OFF = 50;
+export const FOUNDING_DISCOUNT_MONTHS = 6;
+
+/**
+ * How long the Stripe coupon must run so six *paid* months are half price.
+ * Stripe counts a repeating coupon from checkout, so whole months still left of
+ * the free period are added. (A remainder under a month needs nothing: the sixth
+ * payment still falls inside six months of checkout.)
+ */
+export function foundingCouponMonths(trialEndSeconds: number | undefined, nowMs: number): number {
+  if (!trialEndSeconds) return FOUNDING_DISCOUNT_MONTHS;
+  const end = trialEndSeconds * 1000;
+  let whole = 0;
+  for (;;) {
+    const next = new Date(nowMs);
+    next.setUTCMonth(next.getUTCMonth() + whole + 1);
+    if (next.getTime() >= end) break;
+    whole += 1;
+  }
+  return FOUNDING_DISCOUNT_MONTHS + whole;
+}
+
 // ---- Webhook signature ---------------------------------------------------
 
 async function hmacHex(secret: string, message: string): Promise<string> {

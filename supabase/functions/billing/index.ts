@@ -80,9 +80,15 @@ const store: Store = {
   },
   async providerFor(userId) {
     const row = must(
-      await admin.from("providers").select("plan,trial_ends_at").eq("auth_user_id", userId).maybeSingle(),
+      await admin.from("providers").select("plan,trial_ends_at,founding_trial_used").eq("auth_user_id", userId).maybeSingle(),
     );
-    return row ? { plan: row.plan as string, trial_ends_at: (row.trial_ends_at as string | null) ?? null } : null;
+    return row
+      ? {
+          plan: row.plan as string,
+          trial_ends_at: (row.trial_ends_at as string | null) ?? null,
+          founding_trial_used: Boolean(row.founding_trial_used),
+        }
+      : null;
   },
   async setProviderPlan(userId, plan) {
     must(await admin.from("providers").update({ plan }).eq("auth_user_id", userId).neq("plan", plan));

@@ -2629,6 +2629,9 @@ export function ProviderDashboard() {
                     <p className="mt-1 text-[13px] leading-relaxed">
                       {trialMessage(state, info && info.price > 0 ? info.price : null)}
                     </p>
+                    <p className="mt-1 text-[13px] font-bold">
+                      As a founding pro, your first plan is 50% off for 6 months. The discount shows at checkout.
+                    </p>
                   </div>
                 );
               })()}

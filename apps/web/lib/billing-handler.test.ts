@@ -89,6 +89,12 @@ function world(overrides: Partial<Env> = {}) {
       return json(price);
     }
     if (method === "POST" && path === "customers") return json({ id: `cus_${(counter += 1)}` });
+    if (method === "POST" && path === "coupons") {
+      if (calls.filter((c) => c.path === "coupons" && c.form.get("id") === form.get("id")).length > 1) {
+        return json({ error: { code: "resource_already_exists", message: "Coupon already exists." } }, 400);
+      }
+      return json({ id: form.get("id") });
+    }
     if (method === "POST" && path === "checkout/sessions") {
       const id = `cs_test_${(counter += 1)}`;
       sessions[id] = {
@@ -128,7 +134,7 @@ function world(overrides: Partial<Env> = {}) {
   // The pretend database.
   const customers = new Map<string, string>();
   const rows = new Map<string, SubscriptionRecord & { user_id: string; livemode: boolean }>();
-  const providers = new Map<string, { plan: string; trial_ends_at: string | null }>([
+  const providers = new Map<string, { plan: string; trial_ends_at: string | null; founding_trial_used?: boolean }>([
     ["user-1", { plan: "founding", trial_ends_at: null }],
   ]);
   const events = new Set<string>();
@@ -355,6 +361,49 @@ test("a running free month carries into the paid plan, so nobody pays twice for 
   const soonIds = await planPriceIds(soon);
   await post(soon, "checkout", { priceId: soonIds.starter });
   assert.equal(soon.stripeCalls("checkout/sessions")[0].form.get("subscription_data[trial_end]"), null);
+});
+
+test("a founding pro pays half for six months on their first plan", async () => {
+  const w = world();
+  w.providers.set("user-1", { plan: "founding", trial_ends_at: "2026-01-20T00:00:00Z", founding_trial_used: true });
+  const ids = await planPriceIds(w);
+  assert.equal((await post(w, "checkout", { priceId: ids.professional })).status, 200);
+  const coupon = w.stripeCalls("coupons")[0];
+  assert.equal(coupon.form.get("percent_off"), "50");
+  assert.equal(coupon.form.get("duration"), "repeating");
+  assert.equal(coupon.form.get("duration_in_months"), "6");
+  const sent = w.stripeCalls("checkout/sessions")[0];
+  assert.equal(sent.form.get("discounts[0][coupon]"), "fixit-founding-50-6m");
+  assert.equal(sent.form.get("allow_promotion_codes"), null, "Stripe refuses both at once");
+  // The coupon is made once; finding it already there is fine.
+  assert.equal((await post(w, "checkout", { priceId: ids.starter })).status, 200);
+});
+
+test("a longer free period still leaves six paid months at half price", async () => {
+  const w = world();
+  w.providers.set("user-1", { plan: "founding", trial_ends_at: "2026-02-25T00:00:00Z", founding_trial_used: true });
+  const ids = await planPriceIds(w);
+  await post(w, "checkout", { priceId: ids.starter });
+  assert.equal(w.stripeCalls("checkout/sessions")[0].form.get("discounts[0][coupon]"), "fixit-founding-50-7m");
+});
+
+test("no discount without a founding place, or on a second subscription", async () => {
+  const plain = world();
+  plain.providers.set("user-1", { plan: "starter", trial_ends_at: null, founding_trial_used: false });
+  const ids = await planPriceIds(plain);
+  await post(plain, "checkout", { priceId: ids.starter });
+  assert.equal(plain.stripeCalls("coupons").length, 0);
+  assert.equal(plain.stripeCalls("checkout/sessions")[0].form.get("allow_promotion_codes"), "true");
+
+  const again = world();
+  again.providers.set("user-1", { plan: "starter", trial_ends_at: null, founding_trial_used: true });
+  again.rows.set("sub_old", {
+    stripe_subscription_id: "sub_old", stripe_customer_id: "cus_1", user_id: "user-1", livemode: false,
+    status: "canceled", plan_key: "starter", price_id: "p", cancel_at_period_end: false, current_period_end: null, trial_end: null,
+  });
+  const againIds = await planPriceIds(again);
+  await post(again, "checkout", { priceId: againIds.starter });
+  assert.equal(again.stripeCalls("coupons").length, 0);
 });
 
 test("a second plan cannot be bought on top of a live one, but can after cancelling", async () => {
