@@ -7,6 +7,7 @@ import { ProResults } from "@/components/fixit/pro-results";
 import { ServiceWaitlist } from "@/components/fixit/service-waitlist";
 import { listCategories, searchPros, getCategory, resolveVisitorCity } from "@/lib/fixit-server";
 import { parseFilter, parsePage } from "@/lib/pro-ranking";
+import { serviceDescription, serviceTitle } from "@/lib/page-titles";
 
 export const dynamic = "force-dynamic";
 
@@ -18,8 +19,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const category = await loadCategory(slug);
   if (!category) return { title: "Service not found — FixIt" };
   return {
-    title: `${category.name} Services — FixIt`,
-    description: `Trusted ${category.name.toLowerCase()} professionals near you, ready to quote your job.`,
+    title: serviceTitle(slug, category.name),
+    description: serviceDescription(slug, category.name),
   };
 }
 
