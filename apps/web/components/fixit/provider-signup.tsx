@@ -270,8 +270,8 @@ export function ProviderSignUpForm({
         </div>
       </div>
 
-      <div className="mx-auto grid max-w-[1120px] gap-8 px-6 pb-16 lg:grid-cols-[minmax(0,1fr)_420px] lg:items-start">
-        <div className="pt-4 lg:pt-10">
+      <div className="mx-auto grid max-w-[1120px] gap-8 px-6 pb-16 md:grid-cols-[minmax(0,1fr)_minmax(0,360px)] md:items-start md:gap-6 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-8">
+        <div className="pt-4 md:pt-6 lg:pt-10">
           <span className="inline-flex items-center gap-2 rounded-full bg-[#E9F1FB] px-3 py-1 text-[12.5px] font-bold text-primary">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
             For local professionals in Akron
