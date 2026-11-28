@@ -21,5 +21,5 @@ export function serviceTitle(slug: string, name: string): string {
 
 export function serviceDescription(slug: string, name: string): string {
   const trade = TRADE_WORDS[slug] ?? name;
-  return `${trade} in Akron, Ohio and nearby cities. Describe your job once and compare prices from local professionals. Free to request.`;
+  return `${trade} in Akron and Cuyahoga Falls, Ohio. Describe your job once and compare prices from local professionals. Free to request.`;
 }

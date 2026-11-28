@@ -13,7 +13,7 @@ import { ProWindow, type ProWindowMode } from "@/components/fixit/pro-window";
 import { FixItLogo } from "./logo";
 import { useAuth } from "@/lib/auth-context";
 import { useIsPro } from "@/lib/landing";
-import { useCities } from "@/components/fixit/city-select";
+import { ComingSoonCities, useCities } from "@/components/fixit/city-select";
 import { rememberCity, readRememberedCity, resolveCity } from "@/lib/city-choice";
 
 /**
@@ -86,6 +86,7 @@ function CityPicker({ city }: { city?: string | null }) {
             {label}
           </option>
         ))}
+        <ComingSoonCities />
       </select>
     </span>
   );

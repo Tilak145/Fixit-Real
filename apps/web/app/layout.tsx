@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   verification: { google: "6b95sEOPJISohLrQRXKyODRCWT4b4lnlYHp0nDmZiyM" },
   title: "FixIt — Home Repair Pros in Akron, Ohio",
   description:
-    "Compare prices from local plumbers, electricians, HVAC, roofers, cleaners and more in Akron, Ohio and nearby cities. Free to request.",
+    "Compare prices from local plumbers, electricians, HVAC, roofers, cleaners and more in Akron and Cuyahoga Falls, Ohio. Free to request.",
 };
 
 export default function RootLayout({
