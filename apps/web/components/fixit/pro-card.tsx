@@ -8,16 +8,19 @@ import {
   type AvailabilityFacts,
 } from "@/lib/fixit-live-availability";
 
-/** The blue check shown next to a business name once FixIt has verified it. */
+/** The badge shown next to a business name once FixIt has verified it. */
 export function VerifiedCheck({ className = "" }: { className?: string }) {
   return (
-    <BadgeCheck
-      className={"ml-1.5 inline-block h-[1.05em] w-[1.05em] align-[-0.12em] text-[#1D9BF0] " + className}
-      aria-label="Verified by FixIt: licence and insurance checked"
-      role="img"
+    <span
+      className={
+        "ml-1.5 inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[#E9F1FB] px-2 py-0.5 align-middle font-sans text-[11px] font-bold leading-4 text-[#1565C0] " +
+        className
+      }
+      title="Verified by FixIt: licence and insurance checked"
     >
-      <title>Verified by FixIt: licence and insurance checked</title>
-    </BadgeCheck>
+      <BadgeCheck className="h-3.5 w-3.5 flex-none text-[#1D9BF0]" aria-hidden="true" />
+      FixIt Verified
+    </span>
   );
 }
 
