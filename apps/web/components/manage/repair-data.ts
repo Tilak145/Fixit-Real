@@ -1,6 +1,7 @@
 // What the repair screens read and write. Sending to professionals goes through
 // the same marketplace jobs, prices, visits and messages the rest of FixIt uses.
 import { requireSupabase } from "@/lib/supabase";
+import { readableError } from "@/lib/manage-model";
 import { QUOTE_FIELDS, uploadRequestMedia, type JobQuote } from "@/lib/fixit";
 import { attachmentPath, canShareWithPros, type Priority, type Repair, type RepairStatus } from "@/lib/repair-model";
 
@@ -8,7 +9,7 @@ const REPAIR_FIELDS =
   "id,property_id,unit_id,category_slug,title,description,priority,status,preferred_date,availability,estimated_cost_cents,final_cost_cents,quote_request_id,created_at,updated_at";
 
 function check(error: { message: string } | null) {
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(readableError(error.message));
 }
 
 export async function listRepairs(organizationId: string): Promise<Repair[]> {

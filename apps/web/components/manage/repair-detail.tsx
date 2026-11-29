@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, CalendarDays, FileText, Send } from "lucide-react";
+import { ArrowLeft, CalendarDays, ChevronDown, FileText, Send } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import type { Organization, Property, Unit } from "@/lib/manage-model";
 import {
@@ -336,8 +336,13 @@ function History({ repair }: { repair: Repair }) {
   // The key includes the last change, so history reloads when the repair moves on.
   const history = useQuery({ queryKey: ["manage", "history", repair.id, repair.updated_at], queryFn: () => listActivity(repair.id) });
   return (
-    <Card title="History">
-      <ul className="space-y-1.5 text-[13.5px]">
+    // Closed until asked for: the history is long and rarely needed.
+    <details className="group mb-4 rounded-2xl border border-[#E4E9F1] bg-white p-5 shadow-sm">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+        <h2 className="font-display text-[18px] font-bold">History</h2>
+        <ChevronDown className="h-5 w-5 flex-none text-[#5B6880] transition-transform group-open:rotate-180" aria-hidden="true" />
+      </summary>
+      <ul className="mt-3 space-y-1.5 text-[13.5px]">
         {(history.data ?? []).map((entry) => (
           <li key={entry.id} className="flex flex-wrap justify-between gap-2">
             <span>{historyLine(entry)}</span>
@@ -346,6 +351,6 @@ function History({ repair }: { repair: Repair }) {
         ))}
       </ul>
       <Problem error={history.error} />
-    </Card>
+    </details>
   );
 }

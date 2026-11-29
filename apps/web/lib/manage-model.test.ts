@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { filterProperties, photoProblem, planUnits, propertyPhotoPath, type Property } from "./manage-model.ts";
+import { filterProperties, photoProblem, planUnits, propertyPhotoPath, readableError, type Property } from "./manage-model.ts";
 
 const property = (name: string, over: Partial<Property> = {}): Property => ({
   id: name, name, kind: "residential", address: "1 Main St", city: "Akron, OH",
@@ -55,4 +55,9 @@ test("many units at once: mistakes add nothing and say why", () => {
     assert.deepEqual(plan.labels, []);
     assert.ok(plan.problem);
   }
+});
+
+test("a signed-out refusal is said plainly, other errors are left alone", () => {
+  assert.equal(readableError("permission denied for table property_units"), "You are signed out. Please log in again.");
+  assert.equal(readableError("That repair is not yours to change."), "That repair is not yours to change.");
 });

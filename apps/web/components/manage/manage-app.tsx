@@ -24,6 +24,14 @@ const NAV = [
 /** The landlord and property manager dashboard at /manage. */
 export function ManageApp() {
   const { status, user, signOut } = useAuth();
+  const queryClient = useQueryClient();
+  // Stop loading first, so nothing is asked for while signed out, then forget
+  // what was loaded so the next person on this computer starts clean.
+  const leave = async () => {
+    await queryClient.cancelQueries({ queryKey: ["manage"] });
+    await signOut();
+    queryClient.removeQueries({ queryKey: ["manage"] });
+  };
   const organization = useQuery({
     queryKey: ["manage", "organization", user?.id],
     enabled: status === "authenticated" && !!user,
@@ -41,7 +49,7 @@ export function ManageApp() {
     );
   }
   if (!organization.data) return <Setup />;
-  return <Dashboard organization={organization.data} onSignOut={() => void signOut()} />;
+  return <Dashboard organization={organization.data} onSignOut={() => void leave()} />;
 }
 
 function Page({ children }: { children: React.ReactNode }) {

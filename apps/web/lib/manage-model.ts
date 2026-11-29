@@ -42,6 +42,11 @@ export interface Unit {
   archived_at: string | null;
 }
 
+/** A database refusal in words a person can act on. Signed-out requests are refused by design. */
+export function readableError(message: string): string {
+  return /permission denied for|jwt expired/iu.test(message) ? "You are signed out. Please log in again." : message;
+}
+
 export const BULK_UNIT_LIMIT = 500;
 
 export interface UnitRange {

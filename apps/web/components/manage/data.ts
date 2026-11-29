@@ -1,6 +1,7 @@
 // Everything the property dashboard reads and writes. The database decides what
 // each person may see; these calls simply ask for their organization's rows.
 import { requireSupabase } from "@/lib/supabase";
+import { readableError } from "@/lib/manage-model";
 import {
   propertyPhotoPath,
   type Organization,
@@ -14,7 +15,7 @@ const PROPERTY_FIELDS = "id,name,kind,address,city,description,photo_path,archiv
 const UNIT_FIELDS = "id,property_id,label,notes,archived_at";
 
 function check(error: { message: string } | null) {
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(readableError(error.message));
 }
 
 /** The signed-in person's property organization, or null when they have none yet. */
