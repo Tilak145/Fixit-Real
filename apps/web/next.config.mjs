@@ -4,7 +4,7 @@ import { TEST_DATABASE_ENV } from "./test-database.mjs";
 // The private test link for the property work (Vercel's preview of this branch)
 // is built against the test database, whatever the host's settings say, so it
 // can never read or change live data. Production builds are not affected.
-const testPreview = process.env.VERCEL_ENV === "preview" && process.env.VERCEL_GIT_COMMIT_REF === "property-management";
+const testPreview = process.env.VERCEL_ENV === "preview" && ["property-management", "tenants"].includes(process.env.VERCEL_GIT_COMMIT_REF);
 if (testPreview) Object.assign(process.env, TEST_DATABASE_ENV);
 
 /** @type {import("next").NextConfig} */

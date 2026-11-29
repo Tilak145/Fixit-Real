@@ -4,13 +4,14 @@ import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Building2, LayoutGrid, Menu, User, Wrench } from "lucide-react";
+import { Building2, LayoutGrid, Menu, User, Users, Wrench } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import type { Organization, OrganizationKind } from "@/lib/manage-model";
 import { createOrganization, getMyOrganization } from "@/components/manage/data";
 import { Overview } from "@/components/manage/overview";
 import { Properties } from "@/components/manage/properties";
 import { Repairs } from "@/components/manage/repairs";
+import { Tenants } from "@/components/manage/tenants";
 import { NotificationBell } from "@/components/fixit/notification-bell";
 import { Card, ErrorState, field, Loading, primaryButton } from "@/components/manage/ui";
 
@@ -19,6 +20,7 @@ const NAV = [
   { view: "overview", label: "Overview", icon: LayoutGrid },
   { view: "properties", label: "Properties", icon: Building2 },
   { view: "repairs", label: "Maintenance", icon: Wrench },
+  { view: "tenants", label: "Tenants", icon: Users },
 ];
 
 /** The landlord and property manager dashboard at /manage. */
@@ -194,6 +196,7 @@ function Dashboard({ organization, onSignOut }: { organization: Organization; on
           ) : null}
           {view === "properties" ? <Properties organization={organization} /> : null}
           {view === "repairs" ? <Repairs organization={organization} /> : null}
+          {view === "tenants" ? <Tenants organization={organization} /> : null}
           {view === "overview" ? <Overview organization={organization} /> : null}
         </main>
       </div>
