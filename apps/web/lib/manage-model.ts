@@ -42,6 +42,59 @@ export interface Unit {
   archived_at: string | null;
 }
 
+export const BULK_UNIT_LIMIT = 500;
+
+export interface UnitRange {
+  /** Building letters, for example "A" to "F". Leave both empty for plain numbers. */
+  fromBuilding: string;
+  toBuilding: string;
+  /** Unit numbers inside each building. */
+  first: string;
+  last: string;
+}
+
+export interface UnitPlan {
+  /** Names to add: "A-1", or "1" when there are no buildings. */
+  labels: string[];
+  /** How many in the range the property already has. */
+  skipped: number;
+  /** Why nothing can be added yet, or null. */
+  problem: string | null;
+}
+
+/** The units a "many at once" range stands for, leaving out ones already there. */
+export function planUnits(range: UnitRange, existing: string[]): UnitPlan {
+  const none = (problem: string): UnitPlan => ({ labels: [], skipped: 0, problem });
+  const from = range.fromBuilding.trim().toUpperCase();
+  const to = range.toBuilding.trim().toUpperCase() || from;
+  if (!from && to) return none("Choose the first building letter.");
+  if (from && (!/^[A-Z]$/u.test(from) || !/^[A-Z]$/u.test(to))) return none("A building is one letter, A to Z.");
+  if (from > to) return none("The last building must come after the first.");
+  if (!/^\d{1,4}$/u.test(range.first.trim()) || !/^\d{1,4}$/u.test(range.last.trim())) return none("Enter the first and last unit number.");
+  const first = Number(range.first);
+  const last = Number(range.last);
+  if (first > last) return none("The last number must not be smaller than the first.");
+
+  const buildings: string[] = [];
+  if (from) {
+    for (let code = from.charCodeAt(0); code <= to.charCodeAt(0); code += 1) buildings.push(`${String.fromCharCode(code)}-`);
+  } else {
+    buildings.push("");
+  }
+  const total = buildings.length * (last - first + 1);
+  if (total > BULK_UNIT_LIMIT) return none(`That is ${total} units. Add ${BULK_UNIT_LIMIT} or fewer at a time.`);
+
+  const taken = new Set(existing.map((label) => label.trim().toUpperCase()));
+  const labels: string[] = [];
+  for (const building of buildings) {
+    for (let number = first; number <= last; number += 1) {
+      const label = `${building}${number}`;
+      if (!taken.has(label)) labels.push(label);
+    }
+  }
+  return { labels, skipped: total - labels.length, problem: null };
+}
+
 export interface PropertyFilter {
   search: string;
   kind: PropertyKind | "all";

@@ -135,6 +135,17 @@ export async function addUnit(organizationId: string, propertyId: string, label:
   check(error);
 }
 
+/** Adds many units in one go. A name the property already has is left as it is. */
+export async function addUnits(organizationId: string, propertyId: string, labels: string[]): Promise<void> {
+  const { error } = await requireSupabase()
+    .from("property_units")
+    .upsert(
+      labels.map((label) => ({ organization_id: organizationId, property_id: propertyId, label })),
+      { onConflict: "property_id,label", ignoreDuplicates: true },
+    );
+  check(error);
+}
+
 export async function setUnitArchived(id: string, archived: boolean): Promise<void> {
   const { error } = await requireSupabase()
     .from("property_units")

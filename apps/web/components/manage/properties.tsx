@@ -6,15 +6,18 @@ import { Archive, Building2, Home, MapPin, Pencil, Plus, RotateCcw, Search, Stor
 import {
   filterProperties,
   photoProblem,
+  planUnits,
   PROPERTY_KINDS,
   propertyKindLabel,
   type Organization,
   type Property,
   type PropertyKind,
   type Unit,
+  type UnitRange,
 } from "@/lib/manage-model";
 import {
   addUnit,
+  addUnits,
   listProperties,
   listServedCities,
   listUnits,
@@ -257,6 +260,95 @@ function PropertyForm({
   );
 }
 
+const NO_RANGE: UnitRange = { fromBuilding: "", toBuilding: "", first: "", last: "" };
+
+function ManyUnits({
+  organization,
+  property,
+  existing,
+  onChanged,
+}: {
+  organization: Organization;
+  property: Property;
+  existing: string[];
+  onChanged: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [range, setRange] = useState<UnitRange>(NO_RANGE);
+  const plan = planUnits(range, existing);
+  const add = useMutation({
+    mutationFn: () => addUnits(organization.id, property.id, plan.labels),
+    onSuccess: () => {
+      setRange(NO_RANGE);
+      setOpen(false);
+      onChanged();
+    },
+  });
+  const set = (patch: Partial<UnitRange>) => {
+    setRange((current) => ({ ...current, ...patch }));
+    add.reset();
+  };
+
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className={quietButton + " mb-3"}>
+        Add many units at once
+      </button>
+    );
+  }
+
+  const input = (key: keyof UnitRange, label: string, placeholder: string, numbers: boolean) => (
+    <label className="block text-[13px] font-bold">
+      {label}
+      <input
+        value={range[key]}
+        placeholder={placeholder}
+        maxLength={numbers ? 4 : 1}
+        inputMode={numbers ? "numeric" : "text"}
+        onChange={(event) => set({ [key]: event.target.value })}
+        className={field}
+      />
+    </label>
+  );
+  const started = Object.values(range).some((value) => value.trim());
+  const count = plan.labels.length;
+
+  return (
+    <form
+      className="mb-4 rounded-xl border border-[#E4E9F1] p-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (count > 0) add.mutate();
+      }}
+    >
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {input("fromBuilding", "From building", "A", false)}
+        {input("toBuilding", "To building", "F", false)}
+        {input("first", "From number", "1", true)}
+        {input("last", "To number", "8", true)}
+      </div>
+      <p className="mt-1 text-[12.5px] text-[#475569]">No building letters? Leave both building boxes empty.</p>
+      <p aria-live="polite" className="mt-2 text-[13.5px] text-[#33466B]">
+        {!started
+          ? ""
+          : plan.problem
+            ? plan.problem
+            : count === 0
+              ? "You already have all of these."
+              : `Adds ${count} ${count === 1 ? "unit" : "units"}: ${plan.labels[0]}${count > 1 ? ` to ${plan.labels[count - 1]}` : ""}.` +
+                (plan.skipped ? ` ${plan.skipped} you already have will be left as they are.` : "")}
+      </p>
+      {add.isError ? <p role="alert" className="mt-1 text-[13.5px] text-[#B42318]">{(add.error as Error).message}</p> : null}
+      <div className="mt-3 flex gap-2">
+        <button type="submit" disabled={add.isPending || count === 0} className={primaryButton}>
+          {add.isPending ? "Adding…" : count > 0 ? `Add ${count} ${count === 1 ? "unit" : "units"}` : "Add units"}
+        </button>
+        <button type="button" onClick={() => setOpen(false)} className={quietButton}>Cancel</button>
+      </div>
+    </form>
+  );
+}
+
 function Units({
   organization,
   property,
@@ -307,6 +399,7 @@ function Units({
             {add.isPending ? "Adding…" : "Add unit"}
           </button>
         </form>
+        <ManyUnits key={property.id} organization={organization} property={property} existing={units.map((unit) => unit.label)} onChanged={onChanged} />
         {add.isError ? <p role="alert" className="mb-2 text-[13.5px] text-[#B42318]">{(add.error as Error).message}</p> : null}
         {archive.isError ? <p role="alert" className="mb-2 text-[13.5px] text-[#B42318]">{(archive.error as Error).message}</p> : null}
         {ordered.length === 0 ? (
