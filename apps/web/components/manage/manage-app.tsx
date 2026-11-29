@@ -50,7 +50,7 @@ export function ManageApp() {
       </div>
     );
   }
-  if (!organization.data) return <Setup />;
+  if (!organization.data) return <Setup email={user.email ?? ""} onSignOut={() => void leave()} />;
   return <Dashboard organization={organization.data} onSignOut={() => void leave()} />;
 }
 
@@ -86,7 +86,7 @@ function SignedOut() {
 }
 
 /** One question set after signing in: who are you managing property as? */
-function Setup() {
+function Setup({ email, onSignOut }: { email: string; onSignOut: () => void }) {
   const queryClient = useQueryClient();
   const [kind, setKind] = useState<OrganizationKind>("landlord");
   const [name, setName] = useState("");
@@ -134,6 +134,13 @@ function Setup() {
             {create.isPending ? "Creating…" : "Create my property account"}
           </button>
         </form>
+        {/* A way out for someone signed in with the wrong account. */}
+        <p className="mt-4 text-center text-[13px] text-[#475569]">
+          Signed in as <span className="break-all font-bold">{email}</span>.{" "}
+          <button type="button" onClick={onSignOut} className="font-bold text-[#1457C0] hover:underline">
+            Sign out and use another account
+          </button>
+        </p>
       </Card>
     </Page>
   );
