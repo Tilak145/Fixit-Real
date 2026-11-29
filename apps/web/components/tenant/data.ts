@@ -2,6 +2,7 @@
 // function that checks who is asking.
 import { requireSupabase } from "@/lib/supabase";
 import { readableError } from "@/lib/manage-model";
+import { showCode } from "@/lib/tenant-code";
 
 function check(error: { message: string } | null) {
   if (error) throw new Error(readableError(error.message));
@@ -56,16 +57,23 @@ export async function listTenancies(organizationId: string): Promise<Tenancy[]> 
   return (data ?? []) as Tenancy[];
 }
 
-/** The private link to send. It can only be read now: the database keeps no copy. */
-export async function createInvitation(propertyId: string, unitId: string | null, name: string): Promise<string> {
+export interface NewInvitation {
+  /** The short code, shown as XXXX-XXXX. */
+  code: string;
+  link: string;
+}
+
+/** The code and link to give. They can only be read now: the database keeps no copy. */
+export async function createInvitation(propertyId: string, unitId: string | null, name: string): Promise<NewInvitation> {
   const { data, error } = await requireSupabase().rpc("create_tenant_invitation", {
     p_property: propertyId,
     p_unit: unitId,
     p_name: name.trim(),
   });
   check(error);
-  // After the # so the secret is not sent to the web server or its logs.
-  return `${window.location.origin}/tenant#invite=${data as string}`;
+  const code = showCode(data as string);
+  // After the # so the code is not sent to the web server or its logs.
+  return { code, link: `${window.location.origin}/tenant#invite=${code}` };
 }
 
 export async function cancelInvitation(id: string): Promise<void> {
@@ -83,7 +91,9 @@ export async function previewInvitation(token: string): Promise<(Home & { tenant
 }
 
 export async function acceptInvitation(token: string): Promise<void> {
-  check((await requireSupabase().rpc("accept_tenant_invitation", { p_token: token })).error);
+  const { data, error } = await requireSupabase().rpc("accept_tenant_invitation", { p_token: token });
+  check(error);
+  if (data !== true) throw new Error("This code no longer works. Ask your landlord for a new one.");
 }
 
 export async function myTenancies(): Promise<Array<Home & { id: string }>> {

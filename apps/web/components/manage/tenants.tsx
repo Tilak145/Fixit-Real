@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Organization } from "@/lib/manage-model";
 import { listProperties, listUnits } from "@/components/manage/data";
-import { cancelInvitation, createInvitation, endTenancy, listInvitations, listTenancies } from "@/components/tenant/data";
+import { cancelInvitation, createInvitation, endTenancy, listInvitations, listTenancies, type NewInvitation } from "@/components/tenant/data";
 import { Card, EmptyState, ErrorState, field, Loading, primaryButton, quietButton } from "@/components/manage/ui";
 
 const day = (value: string) => new Date(value).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
@@ -19,14 +19,14 @@ export function Tenants({ organization }: { organization: Organization }) {
   const [propertyId, setPropertyId] = useState("");
   const [unitId, setUnitId] = useState("");
   const [name, setName] = useState("");
-  const [link, setLink] = useState<{ url: string; name: string } | null>(null);
+  const [link, setLink] = useState<(NewInvitation & { name: string }) | null>(null);
   const [copied, setCopied] = useState(false);
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["manage"] });
   const invite = useMutation({
     mutationFn: () => createInvitation(propertyId, unitId || null, name),
-    onSuccess: async (url) => {
-      setLink({ url, name: name.trim() });
+    onSuccess: async (invitation) => {
+      setLink({ ...invitation, name: name.trim() });
       setCopied(false);
       setName("");
       await refresh();
@@ -84,23 +84,27 @@ export function Tenants({ organization }: { organization: Organization }) {
             </label>
             <div className="sm:col-span-3">
               <button type="submit" disabled={invite.isPending} className={primaryButton}>
-                {invite.isPending ? "Creating…" : "Create invitation link"}
+                {invite.isPending ? "Creating…" : "Create tenant code"}
               </button>
               {invite.isError ? <p role="alert" className="mt-2 text-[13.5px] text-[#B42318]">{(invite.error as Error).message}</p> : null}
             </div>
           </form>
           {link ? (
             <div className="mt-4 rounded-xl border border-[#F0DCB6] bg-[#FFF7EC] p-3">
-              <p className="mb-2 text-[13.5px] font-bold">Send this link to {link.name}. Copy it now: it is not shown again.</p>
-              <input readOnly aria-label="Invitation link" value={link.url} onFocus={(e) => e.target.select()} className={field.replace("mt-1 ", "")} />
+              <p className="mb-1 text-[13.5px] font-bold">{link.name}&apos;s code. Write it down now: it is not shown again.</p>
+              <p className="mb-2 select-all font-mono text-[30px] font-bold tracking-[0.12em]">{link.code}</p>
+              <p className="mb-2 text-[13px]">
+                They enter it at <span className="font-bold">{window.location.host}/tenant</span>, or open this link:
+              </p>
+              <input readOnly aria-label="Invitation link" value={link.link} onFocus={(e) => e.target.select()} className={field.replace("mt-1 ", "")} />
               <button
                 type="button"
                 className={quietButton + " mt-2"}
-                onClick={() => void navigator.clipboard.writeText(link.url).then(() => setCopied(true), () => setCopied(false))}
+                onClick={() => void navigator.clipboard.writeText(link.link).then(() => setCopied(true), () => setCopied(false))}
               >
                 {copied ? "Copied" : "Copy link"}
               </button>
-              <p className="mt-2 text-[12.5px] text-[#6B4A10]">It works once and runs out in 14 days. FixIt does not email it for you.</p>
+              <p className="mt-2 text-[12.5px] text-[#6B4A10]">The code works once and runs out in 14 days. FixIt does not send it for you.</p>
             </div>
           ) : null}
         </Card>
@@ -138,10 +142,10 @@ export function Tenants({ organization }: { organization: Organization }) {
               <li key={invitation.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5">
                 <span>
                   <strong className="block text-[14.5px]">{invitation.tenant_name}</strong>
-                  <span className="block text-[13px] text-[#475569]">{where(invitation)} • link runs out {day(invitation.expires_at)}</span>
+                  <span className="block text-[13px] text-[#475569]">{where(invitation)} • code runs out {day(invitation.expires_at)}</span>
                 </span>
                 <button type="button" disabled={cancel.isPending} className={quietButton} onClick={() => cancel.mutate(invitation.id)}>
-                  Cancel link
+                  Cancel code
                 </button>
               </li>
             ))}

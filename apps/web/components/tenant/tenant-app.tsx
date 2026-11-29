@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MapPin } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { acceptInvitation, myTenancies, previewInvitation, type Home } from "@/components/tenant/data";
+import { cleanCode, showCode } from "@/lib/tenant-code";
 import { Card, ErrorState, Loading, primaryButton, quietButton } from "@/components/manage/ui";
 
 // The invitation is remembered on this device while the tenant signs up.
@@ -21,7 +22,7 @@ function remember(token: string | null) {
 }
 
 function readInvite(): string | null {
-  const fromLink = /[#&]invite=([a-f0-9]{32,128})/u.exec(window.location.hash)?.[1];
+  const fromLink = cleanCode(/[#&]invite=([A-Za-z0-9-]{8,12})/u.exec(window.location.hash)?.[1] ?? "");
   if (fromLink) {
     remember(fromLink);
     // Keep the secret out of the address bar and the history.
@@ -60,7 +61,38 @@ function HomeDetails({ home }: { home: Home }) {
   );
 }
 
-/** The tenant's page at /tenant: join a home from an invitation, then see it. */
+/** Where a tenant types the code their landlord gave them. */
+function CodeForm({ onCode }: { onCode: (code: string) => void }) {
+  const [text, setText] = useState("");
+  const code = cleanCode(text);
+  return (
+    <form
+      className="mb-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (code) onCode(code);
+      }}
+    >
+      <label className="block text-[13px] font-bold">
+        Code from your landlord
+        <input
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          placeholder="XXXX-XXXX"
+          autoCapitalize="characters"
+          autoComplete="off"
+          maxLength={12}
+          className="mt-1 h-12 w-full rounded-lg border border-[#D8DFEA] bg-white px-3 text-center font-mono text-[20px] uppercase tracking-[0.12em]"
+        />
+      </label>
+      <button type="submit" disabled={!code} className={primaryButton + " mt-2 w-full justify-center"}>
+        Continue
+      </button>
+    </form>
+  );
+}
+
+/** The tenant's page at /tenant: join a home with a code, then see it. */
 export function TenantApp() {
   const { status, user, signOut } = useAuth();
   const queryClient = useQueryClient();
@@ -83,6 +115,10 @@ export function TenantApp() {
     remember(null);
     setInvite(null);
   };
+  const use = (code: string) => {
+    remember(code);
+    setInvite(code);
+  };
   const join = useMutation({
     mutationFn: () => acceptInvitation(invite!),
     onSuccess: async () => {
@@ -99,9 +135,10 @@ export function TenantApp() {
         <Card title="For tenants">
           <p className="mb-4 text-[14px] leading-relaxed text-[#475569]">
             {invite
-              ? "You have been invited to your home on FixIt. Create a free account or log in to continue."
-              : "To join your home, open the invitation link your landlord sent you. Already joined? Log in."}
+              ? `Code ${showCode(invite)}. Create a free account or log in to see your home.`
+              : "Enter the code your landlord gave you. Already joined? Just log in."}
           </p>
+          {invite ? null : <CodeForm onCode={use} />}
           <div className="flex flex-col gap-2">
             <Link href="/login?next=/tenant" className={primaryButton}>Log in</Link>
             {invite ? (
@@ -123,7 +160,7 @@ export function TenantApp() {
           {preview.isError ? <ErrorState message={(preview.error as Error).message} onRetry={() => preview.refetch()} /> : null}
           {preview.isSuccess && !preview.data ? (
             <>
-              <p className="mb-3 text-[14px]">This invitation link no longer works. Ask your landlord for a new one.</p>
+              <p className="mb-3 text-[14px]">This code does not work. Check it, or ask your landlord for a new one.</p>
               <button type="button" className={quietButton} onClick={forget}>Close</button>
             </>
           ) : null}
@@ -151,8 +188,8 @@ export function TenantApp() {
         </Card>
       ))}
       {homes.data && homes.data.length === 0 && !invite ? (
-        <Card title="No home yet">
-          <p className="text-[14px] text-[#475569]">Open the invitation link your landlord sent you.</p>
+        <Card title="Join your home">
+          <CodeForm onCode={use} />
         </Card>
       ) : null}
       <button type="button" className="mx-auto mt-2 block text-[13.5px] font-bold text-[#1457C0] hover:underline" onClick={() => void signOut().then(() => queryClient.removeQueries({ queryKey: ["tenant"] }))}>
