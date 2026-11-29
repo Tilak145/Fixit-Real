@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Organization } from "@/lib/manage-model";
+import { TenantReports } from "@/components/manage/tenant-reports";
 import { listProperties, listUnits } from "@/components/manage/data";
 import { cancelInvitation, createInvitation, endTenancy, listInvitations, listTenancies, tenantLink, type NewInvitation } from "@/components/tenant/data";
 import { Card, EmptyState, ErrorState, field, Loading, primaryButton, quietButton } from "@/components/manage/ui";
@@ -52,6 +53,14 @@ export function Tenants({ organization }: { organization: Organization }) {
   return (
     <>
       <h1 className="mb-5 font-display text-[28px] font-bold">Tenants</h1>
+
+      <TenantReports
+        organizationId={organization.id}
+        who={(report) => {
+          const tenant = (tenancies.data ?? []).find((row) => row.id === report.membership_id)?.tenant_name ?? "Former tenant";
+          return `${tenant} • ${where(report)}`;
+        }}
+      />
 
       {active.length === 0 ? (
         <EmptyState title="Add a property first" body="Tenants are invited to a property or one of its units." />

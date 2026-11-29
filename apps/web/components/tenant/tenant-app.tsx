@@ -7,6 +7,7 @@ import { MapPin } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { acceptInvitation, myTenancies, previewInvitation, type Home } from "@/components/tenant/data";
 import { cleanCode, showCode } from "@/lib/tenant-code";
+import { MyReports } from "@/components/tenant/my-reports";
 import { Card, ErrorState, Loading, primaryButton, quietButton } from "@/components/manage/ui";
 
 // The invitation is remembered on this device while the tenant signs up.
@@ -187,6 +188,7 @@ export function TenantApp() {
           <HomeDetails home={home} />
         </Card>
       ))}
+      {homes.data && homes.data.length > 0 ? <MyReports homes={homes.data} /> : null}
       {homes.data && homes.data.length === 0 && !invite ? (
         <Card title="Join your home">
           <CodeForm onCode={use} />

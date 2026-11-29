@@ -12,6 +12,7 @@ import { Overview } from "@/components/manage/overview";
 import { Properties } from "@/components/manage/properties";
 import { Repairs } from "@/components/manage/repairs";
 import { Tenants } from "@/components/manage/tenants";
+import { reportsQuery } from "@/components/manage/tenant-reports";
 import { NotificationBell } from "@/components/fixit/notification-bell";
 import { Card, ErrorState, field, Loading, primaryButton } from "@/components/manage/ui";
 
@@ -150,6 +151,9 @@ function Dashboard({ organization, onSignOut }: { organization: Organization; on
   const asked = useSearchParams().get("view");
   const view = NAV.some((item) => item.view === asked) ? asked! : "overview";
   const [menuOpen, setMenuOpen] = useState(false);
+  // Tenant reports still to be answered, shown beside Tenants in the menu.
+  const reports = useQuery(reportsQuery(organization.id));
+  const waiting = (reports.data ?? []).filter((report) => report.status === "waiting").length;
 
   return (
     <div className="min-h-screen bg-[#F3F6FB] text-[#0B1B33]">
@@ -189,6 +193,9 @@ function Dashboard({ organization, onSignOut }: { organization: Organization; on
               >
                 <Icon className="h-5 w-5" aria-hidden="true" />
                 {label}
+                {target === "tenants" && waiting > 0 ? (
+                  <span className="ml-auto rounded-full bg-white px-2 py-0.5 text-[12px] font-bold text-[#B42318]">{waiting}</span>
+                ) : null}
               </Link>
             ))}
           </nav>
