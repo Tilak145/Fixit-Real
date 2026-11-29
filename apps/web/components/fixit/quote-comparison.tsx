@@ -342,6 +342,19 @@ export function QuoteComparison({ quotes, onResponded }: { quotes: JobQuote[]; o
                 ))}
               </tr>
             ))}
+            {/* What each professional wrote: it is often why the prices differ. */}
+            {quotes.some((quote) => quote.note) ? (
+              <tr className="border-t border-border align-top">
+                <th scope="row" className="px-3 py-2.5 text-[12.5px] font-bold text-foreground/70">
+                  Their note
+                </th>
+                {quotes.map((quote) => (
+                  <td key={quote.id} className="max-w-[220px] whitespace-pre-wrap break-words px-3 py-2.5 text-[13px]">
+                    {quote.note || "No note"}
+                  </td>
+                ))}
+              </tr>
+            ) : null}
           </tbody>
           <tfoot>
             <tr className="border-t border-border">

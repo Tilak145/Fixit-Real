@@ -18,6 +18,7 @@ import {
   type RepairStatus,
 } from "@/lib/repair-model";
 import { QuoteComparison } from "@/components/fixit/quote-comparison";
+import { ReviewForm } from "@/components/fixit/review-form";
 import { MessageThread } from "@/components/fixit/thread";
 import {
   addAttachment,
@@ -178,6 +179,15 @@ export function RepairDetail({
                   {repair.status === "cancelled" ? "No prices were received." : "Waiting for the first price. You will see it here and in the bell."}
                 </p>
               )}
+              {repair.status === "completed" && job.data.claimedId && job.data.claimedName ? (
+                <div className="mt-4">
+                  <ReviewForm
+                    providerId={job.data.claimedId}
+                    providerName={job.data.claimedName}
+                    title={`How did ${job.data.claimedName} do?`}
+                  />
+                </div>
+              ) : null}
               {job.data.claimedName && !["completed", "cancelled"].includes(repair.status) ? (
                 <div className="mt-4">
                   <MessageThread requestId={repair.quote_request_id} role="customer" counterpart={job.data.claimedName} />

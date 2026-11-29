@@ -166,6 +166,7 @@ export interface Visit {
 }
 
 export interface MarketplaceJob {
+  claimedId: string | null;
   claimedName: string | null;
   quotes: JobQuote[];
   visits: Visit[];
@@ -198,6 +199,7 @@ export async function getJob(jobId: string): Promise<MarketplaceJob> {
     }
   }
   return {
+    claimedId: claimed,
     claimedName: claimed ? names.get(claimed) ?? null : null,
     quotes: quotes.map((quote) => ({
       ...quote,
