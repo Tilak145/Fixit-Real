@@ -968,6 +968,19 @@ export function ProviderDashboard() {
   // A professional who signed up but has no profile yet belongs in the
   // onboarding wizard, not on a dashboard with nothing in it. Move them
   // straight there instead of asking them to click through.
+  // Jobs that already have their four prices, so a pro does not write one for nothing.
+  const leadIds = (leads.data ?? []).map((lead) => lead.id);
+  const fullJobs = useQuery({
+    queryKey: ["full-jobs", leadIds],
+    enabled: leadIds.length > 0,
+    refetchInterval: 30_000,
+    retry: false,
+    queryFn: async (): Promise<string[]> => {
+      const { data, error } = await requireSupabase().rpc("jobs_with_no_price_place", { p_ids: leadIds });
+      if (error) throw new Error(error.message);
+      return (data ?? []) as string[];
+    },
+  });
   const needsOnboarding = !!user && provider.isSuccess && !provider.data;
   useEffect(() => {
     if (needsOnboarding) router.replace("/pro/onboarding");
@@ -1442,15 +1455,19 @@ export function ProviderDashboard() {
                 <DeclineReason reason={quote!.decline_reason} />
               </>
             ) : null}
-            <button
-              onClick={() => {
-                setQuoteFor({ ...l, quote: l.quote ?? null });
-                setActionError(null);
-              }}
-              className="rounded-md bg-[#2E9E4F] px-4 py-2.5 text-[13px] font-bold text-white hover:bg-[#2E9E4F]/90"
-            >
-              {quote ? "Change quote" : "Send a quote"}
-            </button>
+            {fullJobs.data?.includes(l.id) && quoteStatus !== "sent" ? (
+              <span className="text-[11.5px] font-bold text-muted-foreground">4 prices already sent · no place left</span>
+            ) : (
+              <button
+                onClick={() => {
+                  setQuoteFor({ ...l, quote: l.quote ?? null });
+                  setActionError(null);
+                }}
+                className="rounded-md bg-[#2E9E4F] px-4 py-2.5 text-[13px] font-bold text-white hover:bg-[#2E9E4F]/90"
+              >
+                {quote ? "Change quote" : "Send a quote"}
+              </button>
+            )}
             {!l.disputed ? (
               <button
                 onClick={() => {

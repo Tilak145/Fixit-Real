@@ -173,7 +173,7 @@ export default async function HomePage({
               Describe your job once, compare itemized quotes from local professionals, and choose the right one.
             </p>
             <ul className="flex flex-wrap gap-x-5 gap-y-2 sm:gap-x-7">
-              {["Free to request", "No obligation", "No cold calls"].map((label) => (
+              {["Free to request", "No obligation", "No cold calls", "4 prices at most"].map((label) => (
                 <li key={label} className="flex items-center gap-2 text-[15px] font-semibold">
                   <Check className="h-[18px] w-[18px] flex-none text-[#F59A3D]" aria-hidden="true" />
                   {label}
