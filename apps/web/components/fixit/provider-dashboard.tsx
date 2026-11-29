@@ -37,6 +37,7 @@ import { useAuth } from "@/lib/auth-context";
 import { leadsForBusiness } from "@/lib/business-leads";
 import { ReviewScreen } from "@/components/fixit/review-screen";
 import { UpcomingVisit } from "@/components/fixit/upcoming-visit";
+import { NoShowsAboutMe } from "@/components/fixit/no-show";
 import { NotificationBell } from "@/components/fixit/notification-bell";
 import { SITE_EMAIL } from "@/lib/site-contact";
 import { getSupabase, requireSupabase } from "@/lib/supabase";
@@ -2289,6 +2290,7 @@ export function ProviderDashboard() {
 
           {section === "jobs" && (
             <div className="space-y-5">
+              <NoShowsAboutMe />
               <Panel title="Upcoming Appointments">
                 {appointments.isLoading ? (
                   <p className="text-sm text-muted-foreground">Loading appointments…</p>

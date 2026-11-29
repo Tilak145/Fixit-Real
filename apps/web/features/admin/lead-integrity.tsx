@@ -16,9 +16,10 @@ import {
   resolveLeadDispute,
   resolveLeadFlag,
 } from "@/lib/lead-integrity";
+import { NoShows } from "./no-shows";
 import { StatusPill } from "./ui";
 
-type Tab = "flags" | "disputes";
+type Tab = "flags" | "disputes" | "no-shows";
 
 /**
  * Lead integrity. Two lists, both waiting on a person.
@@ -39,6 +40,7 @@ export function AdminLeadIntegrity() {
           [
             ["flags", "Flagged requests"],
             ["disputes", "Reported leads"],
+            ["no-shows", "Missed visits"],
           ] as const
         ).map(([key, label]) => (
           <button
@@ -56,7 +58,7 @@ export function AdminLeadIntegrity() {
           </button>
         ))}
       </div>
-      {tab === "flags" ? <Flags /> : <Disputes />}
+      {tab === "flags" ? <Flags /> : tab === "disputes" ? <Disputes /> : <NoShows />}
     </div>
   );
 }

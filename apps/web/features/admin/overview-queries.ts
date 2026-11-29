@@ -8,6 +8,7 @@
  */
 
 import { requireSupabase } from "@/lib/supabase";
+import { staffNoShowReports } from "@/lib/no-show-data";
 
 export interface OverviewWeek {
   /** Requests posted in the last 7 days. */
@@ -30,6 +31,7 @@ export interface OverviewProblems {
   pendingPros: number;
   openDisputes: number;
   flaggedLeads: number;
+  openNoShows: number;
   unverifiedJobs: number;
   trialEnding: number;
 }
@@ -96,7 +98,9 @@ export async function loadProblems(): Promise<OverviewProblems> {
         b.eq("plan", "founding").not("trial_ends_at", "is", null).lte("trial_ends_at", new Date(Date.now() + 14 * DAY).toISOString()),
       ),
     ]);
-  return { emergencies, stalledEmergencies: stalled, oldUnclaimed, pendingPros, openDisputes, flaggedLeads, unverifiedJobs, trialEnding };
+  // The reports table is closed to direct reads, so they are counted through the staff list.
+  const openNoShows = (await staffNoShowReports().catch(() => [])).filter((report) => report.status === "open").length;
+  return { emergencies, stalledEmergencies: stalled, oldUnclaimed, pendingPros, openDisputes, flaggedLeads, openNoShows, unverifiedJobs, trialEnding };
 }
 
 export interface OverviewEntry {
