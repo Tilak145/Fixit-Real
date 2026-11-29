@@ -12,7 +12,7 @@ import { reportState } from "@/lib/tenant-report";
 export const reportsQuery = (organizationId: string) => ({
   queryKey: ["manage", "reports", organizationId],
   queryFn: () => listReports(organizationId),
-  refetchInterval: 20_000,
+  refetchInterval: 5_000,
 });
 
 export function TenantReports({

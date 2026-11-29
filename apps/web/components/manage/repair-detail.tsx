@@ -74,7 +74,7 @@ export function RepairDetail({
     queryKey: ["manage", "job", repair.quote_request_id],
     enabled: Boolean(repair.quote_request_id),
     queryFn: () => getJob(repair.quote_request_id!),
-    refetchInterval: 15_000,
+    refetchInterval: 5_000,
   });
   const send = useMutation({
     mutationFn: () => sendToProfessionals(repair.id, sharePhotos),

@@ -13,7 +13,7 @@ export function ReportThread({ reportId, side }: { reportId: string; side: "tena
   const queryClient = useQueryClient();
   const key = ["report", reportId, "messages"];
   const files = useQuery({ queryKey: ["report", reportId, "files"], queryFn: () => reportFiles(reportId), staleTime: 30 * 60_000 });
-  const messages = useQuery({ queryKey: key, queryFn: () => reportMessages(reportId), refetchInterval: 15_000 });
+  const messages = useQuery({ queryKey: key, queryFn: () => reportMessages(reportId), refetchInterval: 5_000 });
   const [body, setBody] = useState("");
   const send = useMutation({
     mutationFn: () => sendReportMessage(reportId, body),

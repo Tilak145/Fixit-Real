@@ -14,8 +14,8 @@ export function Tenants({ organization }: { organization: Organization }) {
   const queryClient = useQueryClient();
   const properties = useQuery({ queryKey: ["manage", "properties", organization.id], queryFn: () => listProperties(organization.id) });
   const units = useQuery({ queryKey: ["manage", "units", organization.id], queryFn: () => listUnits(organization.id) });
-  const tenancies = useQuery({ queryKey: ["manage", "tenancies", organization.id], queryFn: () => listTenancies(organization.id), refetchInterval: 15_000 });
-  const invitations = useQuery({ queryKey: ["manage", "invitations", organization.id], queryFn: () => listInvitations(organization.id), refetchInterval: 15_000 });
+  const tenancies = useQuery({ queryKey: ["manage", "tenancies", organization.id], queryFn: () => listTenancies(organization.id), refetchInterval: 5_000 });
+  const invitations = useQuery({ queryKey: ["manage", "invitations", organization.id], queryFn: () => listInvitations(organization.id), refetchInterval: 5_000 });
 
   const [propertyId, setPropertyId] = useState("");
   const [unitId, setUnitId] = useState("");

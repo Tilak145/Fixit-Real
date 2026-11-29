@@ -14,7 +14,7 @@ const when = (value: string) =>
 
 export function MyReports({ homes }: { homes: Array<{ id: string; property_name: string; unit_label: string | null }> }) {
   const queryClient = useQueryClient();
-  const reports = useQuery({ queryKey: ["tenant", "reports"], queryFn: myReports, refetchInterval: 20_000 });
+  const reports = useQuery({ queryKey: ["tenant", "reports"], queryFn: myReports, refetchInterval: 5_000 });
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["tenant", "reports"] });
