@@ -13,6 +13,8 @@ export interface Invitation {
   property_id: string;
   unit_id: string | null;
   tenant_name: string;
+  /** Null only for invitations made before codes were kept. */
+  code: string | null;
   expires_at: string;
 }
 
@@ -36,14 +38,14 @@ export interface Home {
 export async function listInvitations(organizationId: string): Promise<Invitation[]> {
   const { data, error } = await requireSupabase()
     .from("tenant_invitations")
-    .select("id,property_id,unit_id,tenant_name,expires_at")
+    .select("id,property_id,unit_id,tenant_name,code,expires_at")
     .eq("organization_id", organizationId)
     .is("accepted_at", null)
     .is("revoked_at", null)
     .gt("expires_at", new Date().toISOString())
     .order("expires_at", { ascending: false });
   check(error);
-  return (data ?? []) as Invitation[];
+  return ((data ?? []) as Invitation[]).map((row) => ({ ...row, code: row.code ? showCode(row.code) : null }));
 }
 
 export async function listTenancies(organizationId: string): Promise<Tenancy[]> {
@@ -57,13 +59,16 @@ export async function listTenancies(organizationId: string): Promise<Tenancy[]> 
   return (data ?? []) as Tenancy[];
 }
 
+/** After the # so the code is not sent to the web server or its logs. */
+export const tenantLink = (code: string) => `/tenant#invite=${code}`;
+
 export interface NewInvitation {
   /** The short code, shown as XXXX-XXXX. */
   code: string;
   link: string;
 }
 
-/** The code and link to give. They can only be read now: the database keeps no copy. */
+/** The code and link to give. The code can be read again until it is used. */
 export async function createInvitation(propertyId: string, unitId: string | null, name: string): Promise<NewInvitation> {
   const { data, error } = await requireSupabase().rpc("create_tenant_invitation", {
     p_property: propertyId,
@@ -72,8 +77,7 @@ export async function createInvitation(propertyId: string, unitId: string | null
   });
   check(error);
   const code = showCode(data as string);
-  // After the # so the code is not sent to the web server or its logs.
-  return { code, link: `${window.location.origin}/tenant#invite=${code}` };
+  return { code, link: tenantLink(code) };
 }
 
 export async function cancelInvitation(id: string): Promise<void> {

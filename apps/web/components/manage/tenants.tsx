@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Organization } from "@/lib/manage-model";
 import { listProperties, listUnits } from "@/components/manage/data";
-import { cancelInvitation, createInvitation, endTenancy, listInvitations, listTenancies, type NewInvitation } from "@/components/tenant/data";
+import { cancelInvitation, createInvitation, endTenancy, listInvitations, listTenancies, tenantLink, type NewInvitation } from "@/components/tenant/data";
 import { Card, EmptyState, ErrorState, field, Loading, primaryButton, quietButton } from "@/components/manage/ui";
 
 const day = (value: string) => new Date(value).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
@@ -91,7 +91,7 @@ export function Tenants({ organization }: { organization: Organization }) {
           </form>
           {link ? (
             <div className="mt-4 rounded-xl border border-[#F0DCB6] bg-[#FFF7EC] p-3">
-              <p className="mb-1 text-[13.5px] font-bold">{link.name}&apos;s code. Write it down now: it is not shown again.</p>
+              <p className="mb-1 text-[13.5px] font-bold">{link.name}&apos;s code. You can see it again below until they use it.</p>
               <p className="mb-2 select-all font-mono text-[30px] font-bold tracking-[0.12em]">{link.code}</p>
               <p className="mb-2 text-[13px]">
                 They enter it at <span className="font-bold">{window.location.host}/tenant</span>, or open this link:
@@ -143,10 +143,22 @@ export function Tenants({ organization }: { organization: Organization }) {
                 <span>
                   <strong className="block text-[14.5px]">{invitation.tenant_name}</strong>
                   <span className="block text-[13px] text-[#475569]">{where(invitation)} • code runs out {day(invitation.expires_at)}</span>
+                  {invitation.code ? (
+                    <span className="mt-1 block select-all font-mono text-[18px] font-bold tracking-[0.1em]">{invitation.code}</span>
+                  ) : (
+                    <span className="mt-1 block text-[13px] text-[#8A4B00]">Old invitation. Cancel it and make a new code.</span>
+                  )}
                 </span>
-                <button type="button" disabled={cancel.isPending} className={quietButton} onClick={() => cancel.mutate(invitation.id)}>
-                  Cancel code
-                </button>
+                <span className="flex flex-wrap gap-2">
+                  {invitation.code ? (
+                    <button type="button" className={quietButton} onClick={() => void navigator.clipboard.writeText(tenantLink(invitation.code!))}>
+                      Copy link
+                    </button>
+                  ) : null}
+                  <button type="button" disabled={cancel.isPending} className={quietButton} onClick={() => cancel.mutate(invitation.id)}>
+                    Cancel code
+                  </button>
+                </span>
               </li>
             ))}
           </ul>
