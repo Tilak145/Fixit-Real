@@ -63,6 +63,7 @@ import { AdminActivity } from "./activity";
 import { AdminSubscriptions } from "./subscriptions";
 import { AdminLeadIntegrity } from "./lead-integrity";
 import { AdminCustomerLookup } from "./customer-lookup";
+import { SendToPros } from "./send-to-pros";
 import { AdminTrialReminders } from "./trial-reminders";
 import { AdminDispatch } from "./dispatch";
 import { AdminServiceDemand } from "./service-demand";
@@ -454,6 +455,9 @@ function ResourceTable({ table, label, listColumns, primaryKey, select }: {
                           </TableCell>
                         ))}
                         <TableCell className="whitespace-nowrap text-right">
+                          {table === "quote_requests" && row.status === "new" && !row.claimed_by ? (
+                            <SendToPros requestId={String(row.id)} city={row.city ? String(row.city) : null} />
+                          ) : null}
                           <Button
                             variant="ghost"
                             size="sm"

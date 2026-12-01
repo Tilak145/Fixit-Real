@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { EmptyState, ErrorState, LoadingState } from "@/components/app/states";
 import { requireSupabase } from "@/lib/supabase";
 import { StatusPill, humanize } from "./ui";
+import { SendToPros } from "./send-to-pros";
 
 type Visit = { id: string; title: string; scheduled_for: string | null; status: string };
 type RequestRow = {
@@ -209,6 +210,11 @@ function CustomerActivity({ data }: { data: Activity }) {
                     <span>Accepted: {money(request.accepted_price_cents)}</span>
                     <span>Pro: {request.provider || "not chosen"}</span>
                   </div>
+                  {request.status === "new" ? (
+                    <div className="mt-2">
+                      <SendToPros requestId={request.id} city={request.city} />
+                    </div>
+                  ) : null}
                   {request.visits.length > 0 ? (
                     <ul className="mt-2 grid gap-1 text-[13px]">
                       {request.visits.map((visit) => (
