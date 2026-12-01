@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Building2, CalendarDays, LayoutGrid, Menu, User, Users, Wrench } from "lucide-react";
+import { Building2, CalendarDays, LayoutGrid, Menu, Star, User, Users, Wrench } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import type { Organization, OrganizationKind } from "@/lib/manage-model";
 import { createOrganization, getMyOrganization } from "@/components/manage/data";
@@ -13,6 +13,7 @@ import { Properties } from "@/components/manage/properties";
 import { Repairs } from "@/components/manage/repairs";
 import { Tenants } from "@/components/manage/tenants";
 import { Calendar } from "@/components/manage/calendar";
+import { Pros } from "@/components/manage/pros";
 import { reportsQuery } from "@/components/manage/tenant-reports";
 import { NotificationBell } from "@/components/fixit/notification-bell";
 import { Card, ErrorState, field, Loading, primaryButton } from "@/components/manage/ui";
@@ -24,6 +25,7 @@ const NAV = [
   { view: "repairs", label: "Maintenance", icon: Wrench },
   { view: "tenants", label: "Tenants", icon: Users },
   { view: "calendar", label: "Calendar", icon: CalendarDays },
+  { view: "pros", label: "Your pros", icon: Star },
 ];
 
 /** The landlord and property manager dashboard at /manage. */
@@ -214,6 +216,7 @@ function Dashboard({ organization, onSignOut }: { organization: Organization; on
           {view === "repairs" ? <Repairs organization={organization} /> : null}
           {view === "tenants" ? <Tenants organization={organization} /> : null}
           {view === "calendar" ? <Calendar organization={organization} /> : null}
+          {view === "pros" ? <Pros organization={organization} /> : null}
           {view === "overview" ? <Overview organization={organization} /> : null}
         </main>
       </div>

@@ -19,6 +19,8 @@ import {
 } from "@/lib/repair-model";
 import { QuoteComparison } from "@/components/fixit/quote-comparison";
 import { ReviewForm } from "@/components/fixit/review-form";
+import { AskNewTime } from "@/components/manage/reschedule";
+import { orgProsQuery } from "@/components/manage/pros";
 import { MessageThread } from "@/components/fixit/thread";
 import {
   addAttachment,
@@ -76,6 +78,10 @@ export function RepairDetail({
     queryFn: () => getJob(repair.quote_request_id!),
     refetchInterval: 5_000,
   });
+  const pros = useQuery(orgProsQuery(organization.id));
+  const savedNames = (pros.data ?? [])
+    .filter((pro) => pro.saved && job.data?.quotes.some((quote) => quote.provider_id === pro.provider_id))
+    .map((pro) => pro.business_name);
   const send = useMutation({
     mutationFn: () => sendToProfessionals(repair.id, sharePhotos),
     onSuccess: (result) => setUnshared(result.failed),
@@ -167,11 +173,19 @@ export function RepairDetail({
             <>
               {job.data.claimedName ? <p className="text-[14px]">Professional: <strong>{job.data.claimedName}</strong></p> : null}
               {job.data.visits.map((visit) => (
-                <p key={visit.id} className="mt-2 flex items-center gap-2 text-[13.5px]">
-                  <CalendarDays className="h-4 w-4 flex-none text-[#0B6366]" aria-hidden="true" />
-                  {visit.title}: {when(visit.scheduled_for)} ({visit.status})
-                </p>
+                <div key={visit.id} className="mt-2 text-[13.5px]">
+                  <p className="flex items-center gap-2">
+                    <CalendarDays className="h-4 w-4 flex-none text-[#0B6366]" aria-hidden="true" />
+                    {visit.title}: {when(visit.scheduled_for)} ({visit.status})
+                  </p>
+                  {visit.status === "scheduled" && !["completed", "cancelled"].includes(repair.status) ? (
+                    <AskNewTime jobId={repair.quote_request_id!} visitAt={visit.scheduled_for} />
+                  ) : null}
+                </div>
               ))}
+              {savedNames.length > 0 ? (
+                <p className="mt-1 text-[13px] font-bold text-[#8A4B00]">Priced by a pro you saved: {savedNames.join(", ")}</p>
+              ) : null}
               {job.data.quotes.length > 0 ? (
                 <QuoteComparison quotes={job.data.quotes} onResponded={refresh} />
               ) : (

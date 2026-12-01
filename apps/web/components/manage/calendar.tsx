@@ -8,6 +8,7 @@ import type { Organization } from "@/lib/manage-model";
 import { addDays, addMonths, calendarEvents, dayKey, fromDayKey, monthGrid, overdue, weekOf, type CalendarEvent } from "@/lib/calendar-model";
 import { listProperties, listUnits } from "@/components/manage/data";
 import { getJobActivity } from "@/components/manage/overview-data";
+import { Repeats } from "@/components/manage/repeats";
 import { listRepairs } from "@/components/manage/repair-data";
 import { Card, ErrorState, Loading, quietButton } from "@/components/manage/ui";
 
@@ -147,6 +148,7 @@ export function Calendar({ organization }: { organization: Organization }) {
       ) : (
         <Card title="Planned">{list(selected)}</Card>
       )}
+      <Repeats organizationId={organization.id} properties={properties} units={units} />
       <p className="text-[12.5px] text-[#475569]">
         Teal is a booked visit, yellow is a wanted date with no visit yet, red is overdue and green is done. Professionals book the times.
       </p>
