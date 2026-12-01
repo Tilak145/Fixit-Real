@@ -43,7 +43,7 @@ export const adminResources: AdminResource[] = [
     table: "quote_request_contacts",
     label: "Lead contacts",
     select: "quote_request_id,customer_email,customer_phone,updated_at",
-    columns: ["quote_request_id", "customer_email", "customer_phone", "updated_at"],
+    columns: ["customer_number", "customer_email", "customer_phone", "updated_at"],
   },
   {
     table: "provider_availability",
