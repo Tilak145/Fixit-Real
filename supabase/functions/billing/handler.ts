@@ -14,6 +14,8 @@
 import {
   BILLING_PLANS,
   formEncode,
+  FOUNDING_PERCENT_OFF,
+  foundingCouponMonths,
   grantsPlan,
   isLiveSubscription,
   planToGrant,
@@ -51,7 +53,7 @@ export interface Store {
   userForCustomer(customerId: string, livemode: boolean): Promise<string | null>;
   subscriptionsFor(userId: string, livemode: boolean): Promise<SubscriptionRow[]>;
   saveSubscription(record: SubscriptionRecord & { user_id: string; livemode: boolean }): Promise<void>;
-  providerFor(userId: string): Promise<{ plan: string; trial_ends_at: string | null } | null>;
+  providerFor(userId: string): Promise<{ plan: string; trial_ends_at: string | null; founding_trial_used?: boolean } | null>;
   setProviderPlan(userId: string, plan: string): Promise<void>;
   eventSeen(eventId: string): Promise<boolean>;
   recordEvent(eventId: string, type: string, livemode: boolean): Promise<void>;
@@ -287,6 +289,30 @@ export function createHandler(deps: Deps): (request: Request) => Promise<Respons
     return value && typeof value === "object" && !Array.isArray(value) ? (value as { [key: string]: unknown }) : {};
   }
 
+  /**
+   * The Founding Pro half-price coupon, made on first use. If Stripe will not
+   * make it, checkout fails: charging full price after promising half would be
+   * worse than asking the pro to try again.
+   */
+  async function foundingCoupon(months: number): Promise<string> {
+    const id = `fixit-founding-${FOUNDING_PERCENT_OFF}-${months}m`;
+    try {
+      await stripe("coupons", {
+        method: "POST",
+        params: {
+          id,
+          name: "Founding Pro half price",
+          percent_off: FOUNDING_PERCENT_OFF,
+          duration: "repeating",
+          duration_in_months: months,
+        },
+      });
+    } catch (error) {
+      if (!(error instanceof StripeError) || error.stripeCode !== "resource_already_exists") throw error;
+    }
+    return id;
+  }
+
   // ---- Routes for a signed-in person ------------------------------------
 
   async function products(): Promise<Response> {
@@ -331,6 +357,12 @@ export function createHandler(deps: Deps): (request: Request) => Promise<Respons
     const customer = await customerFor(user, livemode);
     const label = { supabase_user_id: user.id, fixit_plan: chosen.plan.key };
     const key = request.headers.get("idempotency-key");
+    // A free month that is still running carries into the paid plan.
+    const trialEnd = trialEndFor(provider?.trial_ends_at, now());
+    // Founding Pros: half price for six paid months, on their first plan only.
+    const coupon = provider?.founding_trial_used && existing.length === 0
+      ? await foundingCoupon(foundingCouponMonths(trialEnd, now()))
+      : null;
     const session = await stripe<StripeSession>("checkout/sessions", {
       method: "POST",
       params: {
@@ -340,12 +372,11 @@ export function createHandler(deps: Deps): (request: Request) => Promise<Respons
         line_items: [{ price: chosen.price.id, quantity: 1 }],
         success_url: withSessionId(base + safePath(body.successPath, "/pro/dashboard")),
         cancel_url: base + safePath(body.cancelPath, "/pro/dashboard"),
-        // Adds the "Add promotion code" box to Stripe's payment page, so a coupon
-        // made in the Stripe dashboard can be handed out as a code.
-        allow_promotion_codes: true,
+        // Stripe takes either a fixed discount or the "Add promotion code" box, not both.
+        // The box lets a coupon made in the Stripe dashboard be handed out as a code.
+        ...(coupon ? { discounts: [{ coupon }] } : { allow_promotion_codes: true }),
         metadata: label,
-        // A free month that is still running carries into the paid plan.
-        subscription_data: { metadata: label, trial_end: trialEndFor(provider?.trial_ends_at, now()) },
+        subscription_data: { metadata: label, trial_end: trialEnd },
       },
       idempotencyKey: key ? `fixit-checkout-${user.id}-${key}` : undefined,
     });

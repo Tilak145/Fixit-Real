@@ -10,7 +10,7 @@ export const SITE_EMAIL = "support@fixitls.com";
  * Whether the testing-phase notice shows at the top of every page. Set to false
  * the day FixIt opens to the public.
  */
-export const SITE_IN_TESTING = true;
+export const SITE_IN_TESTING = false;
 
 /** The site's public address. Set NEXT_PUBLIC_SITE_URL wherever the site is hosted. */
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/+$/u, "");

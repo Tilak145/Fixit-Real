@@ -38,6 +38,8 @@ export interface TrustEvidence {
   /** Booked visits that happened, and ones the professional cancelled. */
   visitsCompleted: number;
   visitsCancelled: number;
+  /** Booked visits they did not attend, as confirmed by FixIt staff. */
+  visitsMissed?: number;
   /** How many prices they have sent, which is what response time is measured on. */
   quotesSent: number;
   reviewCount: number;
@@ -158,15 +160,21 @@ export function trustScore(evidence: TrustEvidence, now: Date): TrustScore {
           : "No completed jobs on FixIt yet.",
   });
   const visitPoints = clamp(evidence.visitsCompleted * 3, 0, 6);
-  const cancelPenalty = clamp(evidence.visitsCancelled * 2, 0, 6);
+  const missed = evidence.visitsMissed ?? 0;
+  const cancelPenalty = clamp(evidence.visitsCancelled * 2 + missed * 4, 0, 6);
+  // Said in public only once there are enough visits for it to mean something,
+  // so one bad day does not brand a new business.
+  const booked = evidence.visitsCompleted + missed;
+  const showedUp = booked >= 5 ? `Showed up for ${evidence.visitsCompleted} of ${booked} booked visits.` : null;
   factors.push({
     key: "visits",
     label: "Turned up",
     weight: 6,
     earned: clamp(visitPoints - cancelPenalty, 0, 6),
-    missing: evidence.visitsCompleted === 0,
+    missing: evidence.visitsCompleted === 0 && showedUp === null,
     detail:
-      evidence.visitsCompleted > 0
+      showedUp ??
+      (evidence.visitsCompleted > 0
         ? evidence.visitsCompleted +
           " booked visit" +
           (evidence.visitsCompleted === 1 ? "" : "s") +
@@ -174,7 +182,7 @@ export function trustScore(evidence: TrustEvidence, now: Date): TrustScore {
           (evidence.visitsCancelled > 0
             ? ", " + evidence.visitsCancelled + " cancelled."
             : ".")
-        : "No visits completed yet.",
+        : "No visits completed yet."),
   });
 
   // How they treat people: response time and reviews, 40 points.

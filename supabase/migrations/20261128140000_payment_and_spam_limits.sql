@@ -66,7 +66,7 @@ begin
   if (select auth.uid()) is null or (select public.is_admin()) then return new; end if;
   if (select count(*) from public.quote_requests q
       where q.customer_user_id = (select auth.uid()) and q.created_at > now() - interval '1 hour')
-     >= (case when new.organization_id is null then 15 else 60 end) then
+     >= (case when (to_jsonb(new) ->> 'organization_id') is null then 15 else 60 end) then
     raise exception 'You have sent many requests this hour. Please try again a little later.';
   end if;
   return new;

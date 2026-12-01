@@ -30,6 +30,7 @@ import { MessageThread } from "@/components/fixit/thread";
 import { JobDetails } from "@/components/fixit/job-details";
 import { AddressInput } from "@/components/fixit/address-input";
 import { ReviewForm } from "@/components/fixit/review-form";
+import { NoShowReport } from "@/components/fixit/no-show";
 
 const STATUS: Record<string, { label: string; hint: string; className: string }> = {
   new: {
@@ -276,6 +277,7 @@ function Appointments() {
           >
             {a.status === "scheduled" ? "Scheduled" : a.status === "completed" ? "Completed" : "Cancelled"}
           </span>
+          <NoShowReport visit={a} />
         </div>
       ))}
     </div>

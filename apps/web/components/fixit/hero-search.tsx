@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ComingSoonCities } from "@/components/fixit/city-select";
 import { clickedScrollbar, useBodyScrollLock } from "@/components/fixit/use-scroll-lock";
 import { ArrowRight, ChevronDown, MapPin, Search } from "lucide-react";
 import { QuoteRequestForm } from "@/components/fixit/request-quote";
@@ -128,6 +129,7 @@ export function HeroSearch({
                       {entry.label}
                     </option>
                   ))}
+                  <ComingSoonCities />
                 </select>
                 <ChevronDown className="pointer-events-none absolute right-3.5 top-3.5 h-4 w-4 text-muted-foreground" aria-hidden="true" />
               </>
@@ -143,6 +145,11 @@ export function HeroSearch({
               />
             )}
           </div>
+          {cities.length > 0 ? (
+            <p className="mt-1.5 text-[12px] text-muted-foreground">
+              Now serving {cities.map((entry) => entry.label.replace(/, OH$/u, "")).join(" and ")}. More cities coming soon.
+            </p>
+          ) : null}
         </div>
         <button
           type="submit"

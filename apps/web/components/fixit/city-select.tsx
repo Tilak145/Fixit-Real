@@ -22,6 +22,25 @@ export function useCities(): { cities: ServiceCity[]; isLoading: boolean } {
 }
 
 /**
+ * The cities marked "Coming soon" in the dashboard, listed at the bottom of a
+ * city dropdown. They can be seen but not chosen.
+ */
+export function ComingSoonCities() {
+  const { cities } = useCities();
+  const soon = cities.filter((city) => !city.is_active);
+  if (soon.length === 0) return null;
+  return (
+    <optgroup label="Coming soon">
+      {soon.map((city) => (
+        <option key={city.label} value={city.label} disabled>
+          {city.label} (coming soon)
+        </option>
+      ))}
+    </optgroup>
+  );
+}
+
+/**
  * A city field backed by the owner's list, with a typed fallback for the moment
  * the list is empty or the connection is down. The submitted control is always
  * named city, so a plain HTML form and a React form both post the same value.
@@ -82,6 +101,7 @@ export function CitySelect({
           {city.label}
         </option>
       ))}
+      <ComingSoonCities />
     </select>
   );
 }

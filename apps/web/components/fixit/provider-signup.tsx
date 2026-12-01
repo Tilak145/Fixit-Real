@@ -14,7 +14,7 @@ const inputClass =
 
 const PERKS = [
   { icon: Users, title: "Local jobs in your trade", text: "Requests from your city, with photos and a budget." },
-  { icon: ShieldCheck, title: "Free for your first month", text: "First 100 pros. Then the plan you choose." },
+  { icon: ShieldCheck, title: "1 month free, then half price", text: "First 100 pros: 50% off your plan for 2 months." },
   { icon: Clock, title: "Set it up in a few minutes", text: "Four fields now. The rest is saved as you go." },
 ];
 
@@ -238,7 +238,7 @@ export function ProviderSignUpForm({
       <div>
         <span className="inline-flex items-center gap-2 rounded-full bg-[#E9F1FB] px-3 py-1 text-[12px] font-bold text-primary">
           <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-          First 100 pros get one month free
+          First 100 pros: 1 month free + 50% off for 2 months
         </span>
         <h2 id="join-pro" className="mt-2 font-display text-[22px] font-semibold text-secondary">
           Join FixIt as a pro
@@ -270,8 +270,8 @@ export function ProviderSignUpForm({
         </div>
       </div>
 
-      <div className="mx-auto grid max-w-[1120px] gap-8 px-6 pb-16 lg:grid-cols-[minmax(0,1fr)_420px] lg:items-start">
-        <div className="pt-4 lg:pt-10">
+      <div className="mx-auto grid max-w-[1120px] gap-8 px-6 pb-16 md:grid-cols-[minmax(0,1fr)_minmax(0,360px)] md:items-start md:gap-6 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-8">
+        <div className="pt-4 md:pt-6 lg:pt-10">
           <span className="inline-flex items-center gap-2 rounded-full bg-[#E9F1FB] px-3 py-1 text-[12.5px] font-bold text-primary">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
             For local professionals in Akron
@@ -283,7 +283,7 @@ export function ProviderSignUpForm({
           </h1>
           <p className="mt-3 max-w-[460px] text-[15px] leading-relaxed text-muted-foreground">
             Join FixIt, get seen by homeowners in your city, and quote only the work you want.
-            The first 100 professionals get one month free.
+            The first 100 professionals get one month free, then 50% off for 2 months.
           </p>
           <ul className="mt-6 grid gap-3.5">
             {PERKS.map(({ icon: Icon, title, text }) => (

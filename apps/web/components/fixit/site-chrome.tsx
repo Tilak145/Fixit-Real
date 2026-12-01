@@ -13,7 +13,7 @@ import { ProWindow, type ProWindowMode } from "@/components/fixit/pro-window";
 import { FixItLogo } from "./logo";
 import { useAuth } from "@/lib/auth-context";
 import { useIsPro } from "@/lib/landing";
-import { useCities } from "@/components/fixit/city-select";
+import { ComingSoonCities, useCities } from "@/components/fixit/city-select";
 import { rememberCity, readRememberedCity, resolveCity } from "@/lib/city-choice";
 
 /**
@@ -86,6 +86,7 @@ function CityPicker({ city }: { city?: string | null }) {
             {label}
           </option>
         ))}
+        <ComingSoonCities />
       </select>
     </span>
   );
@@ -148,7 +149,7 @@ function BusinessMenu({ onChoose }: { onChoose: (mode: Exclude<ProWindowMode, nu
             <span>
               <strong className="block text-[14px] text-secondary">Join as a pro</strong>
               <span className="block text-[12.5px] leading-snug text-muted-foreground">
-                New to FixIt? Create a business account — first 100 pros get 1 month free.
+                New to FixIt? Create a business account — first 100 pros get 1 month free, then 50% off for 2 months.
               </span>
             </span>
           </button>

@@ -181,3 +181,11 @@ test("a brand-new business is building, not untrustworthy", () => {
   assert.equal(result.level, "building");
   assert.equal(TRUST_LEVEL_LABEL[result.level], "Building a record");
 });
+
+test("a missed visit is only named once there are enough visits to mean something", () => {
+  const detail = (visitsCompleted: number, visitsMissed: number) =>
+    trustScore(evidence({ visitsCompleted, visitsMissed }), NOW).factors.find((f) => f.key === "visits")!;
+  assert.doesNotMatch(detail(1, 1).detail, /missed|Showed up/i);
+  assert.equal(detail(9, 1).detail, "Showed up for 9 of 10 booked visits.");
+  assert.ok(detail(2, 1).earned < detail(2, 0).earned);
+});

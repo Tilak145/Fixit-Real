@@ -58,6 +58,8 @@ export function NeedsAttention({ onGo }: { onGo: (key: string) => void }) {
     rows.push({ key: "old", label: `${p.oldUnclaimed} request${p.oldUnclaimed === 1 ? "" : "s"} open for over a day`, detail: "No professional has answered it yet.", to: "quote_requests", severe: true });
   if (p.openDisputes > 0)
     rows.push({ key: "disputes", label: `${p.openDisputes} lead dispute${p.openDisputes === 1 ? "" : "s"} to decide`, detail: "A pro says a lead was not worth their time.", to: "lead_integrity", severe: false });
+  if (p.openNoShows > 0)
+    rows.push({ key: "no-shows", label: `${p.openNoShows} missed-visit report${p.openNoShows === 1 ? "" : "s"} to decide`, detail: "A customer says a pro did not show up. Open Missed visits.", to: "lead_integrity", severe: false });
   if (p.flaggedLeads > 0)
     rows.push({ key: "flags", label: `${p.flaggedLeads} request${p.flaggedLeads === 1 ? "" : "s"} held back as suspicious`, detail: "Withheld from professionals until checked.", to: "lead_integrity", severe: false });
   if (p.unverifiedJobs > 0)

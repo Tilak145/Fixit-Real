@@ -21,9 +21,11 @@ const nunito = Nunito_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "FixIt — Local Services Marketplace",
+  // Proves to Google Search Console that this site is the owner's. Keep it.
+  verification: { google: "6b95sEOPJISohLrQRXKyODRCWT4b4lnlYHp0nDmZiyM" },
+  title: "FixIt — Home Repair Pros in Akron, Ohio",
   description:
-    "Find trusted local professionals for plumbing, electrical, HVAC, garage doors, roofing, cleaning and more. Fast. Easy. Reliable.",
+    "Compare prices from local plumbers, electricians, HVAC, roofers, cleaners and more in Akron and Cuyahoga Falls, Ohio. Free to request.",
 };
 
 export default function RootLayout({

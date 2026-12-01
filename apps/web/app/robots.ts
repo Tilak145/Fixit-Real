@@ -1,13 +1,16 @@
 import type { MetadataRoute } from "next";
 import { PUBLIC_ADDRESS } from "@/lib/public-address";
 
-/** Tells search engines what to skip (private and sign-in pages) and where the sitemap is. */
+/**
+ * Where the sitemap is. Private and sign-in pages are not blocked here: they send
+ * a "noindex" header (next.config.mjs), which a blocked search engine never sees.
+ */
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/admin", "/account", "/pro/", "/manage", "/api/", "/login", "/register", "/forgot-password", "/reset-password"],
+      disallow: ["/api/"],
     },
     sitemap: `${PUBLIC_ADDRESS}/sitemap.xml`,
   };

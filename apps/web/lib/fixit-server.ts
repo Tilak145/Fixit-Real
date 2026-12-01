@@ -324,6 +324,7 @@ interface TrustEvidenceRow {
   quotes_sent: number;
   visits_completed: number;
   visits_cancelled: number;
+  visits_missed?: number;
   review_count: number;
   review_average: number;
   last_review_at: string | null;
@@ -343,6 +344,7 @@ export function toTrustEvidence(row: TrustEvidenceRow): TrustEvidence {
     medianResponseHours: row.median_response_hours === null ? null : Number(row.median_response_hours),
     visitsCompleted: Number(row.visits_completed ?? 0),
     visitsCancelled: Number(row.visits_cancelled ?? 0),
+    visitsMissed: Number(row.visits_missed ?? 0),
     quotesSent: Number(row.quotes_sent ?? 0),
     reviewCount: Number(row.review_count ?? 0),
     reviewAverage: Number(row.review_average ?? 0),

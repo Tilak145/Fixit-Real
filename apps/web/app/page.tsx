@@ -117,7 +117,7 @@ const SERVICE_COLORS: Record<string, string> = {
 };
 
 const PRO_BENEFITS = [
-  "First 100 pros get 1 month free",
+  "First 100 pros: 1 month free, then 50% off for 2 months",
   "A flat monthly fee, never charged per lead",
   "See the job, location and budget before you quote",
 ];
@@ -173,7 +173,7 @@ export default async function HomePage({
               Describe your job once, compare itemized quotes from local professionals, and choose the right one.
             </p>
             <ul className="flex flex-wrap gap-x-5 gap-y-2 sm:gap-x-7">
-              {["Free to request", "No obligation", "No cold calls"].map((label) => (
+              {["Free to request", "No obligation", "No cold calls", "4 prices at most"].map((label) => (
                 <li key={label} className="flex items-center gap-2 text-[15px] font-semibold">
                   <Check className="h-[18px] w-[18px] flex-none text-[#F59A3D]" aria-hidden="true" />
                   {label}
@@ -274,7 +274,7 @@ export default async function HomePage({
       </section>
 
       {/* Why FixIt */}
-      <section className="mx-auto grid w-full max-w-[1280px] items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[440px_minmax(0,1fr)] lg:gap-16 lg:py-20">
+      <section className="mx-auto grid w-full max-w-[1280px] items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-16 lg:py-20">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/assets/cac346852d56c22dda280cbbb86392d83ec74ab6dbea19d462325fc89f7458a9.jpg"
