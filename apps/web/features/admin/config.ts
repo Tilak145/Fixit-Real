@@ -43,7 +43,7 @@ export const adminResources: AdminResource[] = [
     table: "quote_request_contacts",
     label: "Lead contacts",
     select: "quote_request_id,customer_email,customer_phone,updated_at",
-    columns: ["quote_request_id", "customer_email", "customer_phone", "updated_at"],
+    columns: ["customer_number", "customer_email", "customer_phone", "updated_at"],
   },
   {
     table: "provider_availability",
@@ -89,7 +89,7 @@ export const adminResources: AdminResource[] = [
   {
     table: "messages",
     label: "Messages",
-    columns: ["quote_request_id", "sender_role", "body", "created_at"],
+    columns: ["customer_number", "sender_role", "body", "created_at"],
   },
   {
     table: "service_categories",

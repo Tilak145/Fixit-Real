@@ -63,6 +63,7 @@ import { AdminActivity } from "./activity";
 import { AdminSubscriptions } from "./subscriptions";
 import { AdminLeadIntegrity } from "./lead-integrity";
 import { AdminCustomerLookup } from "./customer-lookup";
+import { SendToPros } from "./send-to-pros";
 import { AdminTrialReminders } from "./trial-reminders";
 import { AdminDispatch } from "./dispatch";
 import { AdminServiceDemand } from "./service-demand";
@@ -75,6 +76,9 @@ import { StatusPill, humanize } from "./ui";
 type Row = Record<string, unknown>;
 
 const SYSTEM_COLUMNS = ["created_at", "updated_at"];
+
+/** The column naming the quote request, in the lists that show a customer's FixIt number. */
+const REQUEST_KEY: Record<string, string> = { quote_requests: "id", quote_request_contacts: "quote_request_id", messages: "quote_request_id" };
 const PAGE_SIZE = 100;
 
 function cellText(value: unknown): string {
@@ -142,6 +146,7 @@ function coerce(value: string, sample: unknown, type?: string): unknown {
 
 /** Turn a column name into the words a person would say: `category_slug` -> "Category". */
 function columnLabel(column: string): string {
+  if (column === "customer_number") return "FixIt number";
   const cleaned = column.replace(/_slug$/, "").replace(/_id$/, "");
   return humanize(cleaned);
 }
@@ -185,9 +190,11 @@ function ResourceTable({ table, label, listColumns, primaryKey, select }: {
       // A request's customer number is looked up by the database from the list
       // of requests on this page, so it is right even for a customer who is not
       // in the first page of accounts.
-      if (table === "quote_requests" && loaded.length > 0) {
+      // Contact details and messages are rows about a request, so they carry the same number.
+      const requestKey = REQUEST_KEY[table];
+      if (requestKey && loaded.length > 0) {
         const { data: numbers } = await client.rpc("request_customer_numbers", {
-          p_request_ids: loaded.map((row) => row.id).filter(Boolean),
+          p_request_ids: loaded.map((row) => row[requestKey]).filter(Boolean),
         });
         const byRequest = new Map(
           ((numbers ?? []) as Array<{ request_id: string; customer_number: number | null }>).map((row) => [
@@ -197,7 +204,7 @@ function ResourceTable({ table, label, listColumns, primaryKey, select }: {
         );
         return loaded.map((row) => ({
           ...row,
-          customer_number: byRequest.get(String(row.id)) ?? null,
+          customer_number: byRequest.get(String(row[requestKey])) ?? null,
         }));
       }
       return loaded;
@@ -222,9 +229,9 @@ function ResourceTable({ table, label, listColumns, primaryKey, select }: {
   // The form offers every column, not just the ones the list chooses to show.
   const formColumns = useMemo(
     () => (sample ? Object.keys(sample) : schemaColumns.length ? schemaColumns : columns).filter(
-      (column) => column !== primaryKey && !SYSTEM_COLUMNS.includes(column),
+      (column) => column !== primaryKey && !SYSTEM_COLUMNS.includes(column) && !(REQUEST_KEY[table] && column === "customer_number"),
     ),
-    [columns, primaryKey, sample, schemaColumns],
+    [columns, primaryKey, sample, schemaColumns, table],
   );
   // A key the database generates (an `id`) is never typed. A natural key — a
   // service's `slug` — has no default, so a new row must supply one; it is
@@ -449,6 +456,9 @@ function ResourceTable({ table, label, listColumns, primaryKey, select }: {
                           </TableCell>
                         ))}
                         <TableCell className="whitespace-nowrap text-right">
+                          {table === "quote_requests" && row.status === "new" && !row.claimed_by ? (
+                            <SendToPros requestId={String(row.id)} city={row.city ? String(row.city) : null} />
+                          ) : null}
                           <Button
                             variant="ghost"
                             size="sm"
