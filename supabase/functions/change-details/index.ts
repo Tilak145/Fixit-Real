@@ -128,7 +128,12 @@ Deno.serve(async (request: Request) => {
     if (staff) return json({ error: "That is a FixIt team account. Only the owner can change it." });
   }
 
-  if (action === "find") return json({ target: { ...target, user_id: undefined, provider_id: undefined, login_email: undefined, has_login: !!target.login_email } });
+  // Before the code is checked, staff see only who it is, to be sure of the account.
+  if (action === "find") {
+    const to = target.login_email || target.email;
+    return json({ target: { kind: target.kind, name: target.name, email_hint: to ? masked(to) : null, has_login: !!target.login_email } });
+  }
+  const details_shown = { name: target.name, contact_name: target.contact_name, phone: target.phone, email: target.email };
 
   const mail = await readMailConfig(admin);
   const codeTo = target.login_email || target.email;
@@ -158,6 +163,27 @@ Deno.serve(async (request: Request) => {
     return json({ codeId: id, sentTo: masked(codeTo) });
   }
 
+  const codeId = String(body.codeId ?? "");
+  const validId = /^[0-9a-f-]{36}$/iu.test(codeId);
+
+  // The right code opens the details.
+  if (action === "verify") {
+    const code = String(body.code ?? "").replace(/\D/gu, "");
+    if (!validId || code.length !== 6) return json({ error: "Enter the six-digit code." });
+    const { data: result, error } = await admin.rpc("use_detail_code", { p_id: codeId, p_staff: caller.user.id, p_number: number, p_hash: await sha256(`${codeId}:${code}`) });
+    if (error) return json({ error: "Could not check the code." });
+    if (result === "wrong") return json({ error: "That code is not right. Ask them to read it again." });
+    if (result === "locked") return json({ error: "Too many wrong tries. Send a new code." });
+    if (result !== "ok") return json({ error: "That code has expired. Send a new one." });
+    return json({ details: details_shown });
+  }
+  // The owner's way in when the person has lost their email.
+  if (action === "override_open") {
+    if (!isOwner) return json({ error: "Only the owner can change details without a code." }, 403);
+    if (String(body.reason ?? "").trim().length < 20) return json({ error: "Write why, and how you checked who they are (at least 20 characters)." });
+    return json({ details: details_shown });
+  }
+
   if (action !== "apply" && action !== "override") return json({ error: "Unknown action." }, 400);
   const details = clean(body);
   if (typeof details === "string") return json({ error: details });
@@ -176,14 +202,10 @@ Deno.serve(async (request: Request) => {
   }
 
   if (action === "apply") {
-    const codeId = String(body.codeId ?? "");
-    const code = String(body.code ?? "").replace(/\D/gu, "");
-    if (!/^[0-9a-f-]{36}$/iu.test(codeId) || code.length !== 6) return json({ error: "Enter the six-digit code." });
-    const { data: result, error } = await admin.rpc("use_detail_code", { p_id: codeId, p_staff: caller.user.id, p_number: number, p_hash: await sha256(`${codeId}:${code}`) });
+    if (!validId) return json({ error: "Send the person a code first." });
+    const { data: spent, error } = await admin.rpc("spend_detail_code", { p_id: codeId, p_staff: caller.user.id, p_number: number });
     if (error) return json({ error: "Could not check the code." });
-    if (result === "wrong") return json({ error: "That code is not right. Ask them to read it again." });
-    if (result === "locked") return json({ error: "Too many wrong tries. Send a new code." });
-    if (result !== "ok") return json({ error: "That code has expired. Send a new one." });
+    if (spent !== true) return json({ error: "The code was not checked or has run out. Send a new one." });
   }
 
   if (emailChanged && target.user_id) {
