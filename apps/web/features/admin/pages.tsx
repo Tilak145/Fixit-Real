@@ -20,7 +20,7 @@ import {
   ShieldCheck,
   Siren,
   Star,
-  UserSearch,
+  UserSearch, UserCog,
   UsersRound,
   Wrench,
   CreditCard,
@@ -64,6 +64,7 @@ import { AdminSubscriptions } from "./subscriptions";
 import { AdminLeadIntegrity } from "./lead-integrity";
 import { AdminCustomerLookup } from "./customer-lookup";
 import { SendToPros } from "./send-to-pros";
+import { AdminChangeDetails } from "./change-details";
 import { AdminTrialReminders } from "./trial-reminders";
 import { AdminDispatch } from "./dispatch";
 import { AdminServiceDemand } from "./service-demand";
@@ -588,6 +589,7 @@ const SECTION_HINT: Record<string, string> = {
   subscriptions: "Pro subscriptions from Stripe, job verification and fraud review",
   lead_integrity: "Fake, duplicate and reported leads waiting on a decision",
   customer_lookup: "Type a customer number to see everything that customer has done",
+  change_details: "Name, phone and email, with the code sent to the person",
   trial_reminders: "Free periods ending soon, and whether each pro has been told",
   dispatch: "Emergencies waiting for a crew, nearest first",
   service_waitlist: "Who is asking for a trade nobody serves yet",
@@ -602,7 +604,7 @@ const SECTION_HINT: Record<string, string> = {
 // tables happen to be named.
 const NAV_GROUPS: { title: string; keys: string[] }[] = [
   { title: "Work", keys: ["tasks"] },
-  { title: "Marketplace", keys: ["dispatch", "providers", "pro_lookup", "customer_lookup", "quote_requests", "lead_integrity", "appointments", "reviews", "messages"] },
+  { title: "Marketplace", keys: ["dispatch", "providers", "pro_lookup", "customer_lookup", "change_details", "quote_requests", "lead_integrity", "appointments", "reviews", "messages"] },
   { title: "Revenue", keys: ["subscriptions", "trial_reminders"] },
   { title: "Settings", keys: ["service_waitlist", "service_categories", "service_cities", "accounts", "team", "activity"] },
 ];
@@ -721,6 +723,8 @@ export function AdminPage() {
     "dispatch",
     "service_waitlist",
     "pro_lookup",
+    // Only for staff the owner has switched it on for.
+    ...(isOwner || granted?.has("change_details") ? ["change_details"] : []),
     ...adminResources.map((resource) => resource.table),
     ...(adminAccounts ? ["accounts"] : []),
     ...(isOwner ? ["team"] : []),
@@ -731,7 +735,7 @@ export function AdminPage() {
     if (!isOwner && granted && key !== "tasks" && !granted.has(key)) available.delete(key);
   }
   const navigation = Object.fromEntries(
-    ["overview", "tasks", "dispatch", "service_waitlist", "pro_lookup", "subscriptions", "trial_reminders", "lead_integrity", "customer_lookup", ...adminResources.map((resource) => resource.table), "accounts", "team", "activity"]
+    ["overview", "tasks", "dispatch", "service_waitlist", "pro_lookup", "subscriptions", "trial_reminders", "lead_integrity", "customer_lookup", "change_details", ...adminResources.map((resource) => resource.table), "accounts", "team", "activity"]
       .filter((key) => available.has(key))
       .map((key) => {
         const resource = adminResources.find((item) => item.table === key);
@@ -741,6 +745,7 @@ export function AdminPage() {
             : key === "subscriptions" ? "Subscriptions"
             : key === "lead_integrity" ? "Lead integrity"
             : key === "customer_lookup" ? "Find customer"
+            : key === "change_details" ? "Change details"
             : key === "trial_reminders" ? "Trial reminders"
             : key === "dispatch" ? "Emergency dispatch"
             : key === "service_waitlist" ? "Trade waitlist"
@@ -755,6 +760,7 @@ export function AdminPage() {
             : key === "subscriptions" ? CreditCard
             : key === "lead_integrity" ? Flag
             : key === "customer_lookup" ? UserSearch
+            : key === "change_details" ? UserCog
             : key === "trial_reminders" ? Crown
             : key === "dispatch" ? Siren
             : key === "service_waitlist" ? BellRing
@@ -877,6 +883,7 @@ export function AdminPage() {
           {section === "subscriptions" && isOwner ? <AdminSubscriptions /> : null}
           {section === "lead_integrity" ? <AdminLeadIntegrity /> : null}
           {section === "customer_lookup" && isOwner ? <AdminCustomerLookup /> : null}
+          {section === "change_details" && (isOwner || granted?.has("change_details")) ? <AdminChangeDetails isOwner={isOwner} /> : null}
           {section === "trial_reminders" && isOwner ? <AdminTrialReminders /> : null}
           {section === "dispatch" ? <AdminDispatch /> : null}
           {section === "service_waitlist" && isOwner ? <AdminServiceDemand /> : null}
