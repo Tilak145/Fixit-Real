@@ -37,12 +37,19 @@ const SCREENS: { group: string; items: { key: string; label: string; hint: strin
     ],
   },
   {
+    // Off for everyone until the owner switches it on for that person.
+    group: "Sensitive",
+    items: [{ key: "change_details", label: "Change details", hint: "Change a name, phone or email, with the code sent to that person" }],
+  },
+  {
     group: "Record keeping",
     items: [{ key: "activity", label: "Activity", hint: "What each person did in the dashboard, and when" }],
   },
 ];
 
 const ALL_KEYS = SCREENS.flatMap((group) => group.items.map((item) => item.key));
+// What a person with no saved choice has.
+const STANDARD_KEYS = ALL_KEYS.filter((key) => key !== "change_details");
 
 interface StaffRow {
   user_id: string;
@@ -165,7 +172,7 @@ export function AdminStaffAccess() {
                   </button>
                   {open ? (
                     <ScreenChooser
-                      current={saved ?? ALL_KEYS}
+                      current={saved ?? STANDARD_KEYS}
                       standard={saved === null}
                       busy={save.isPending}
                       onSave={(screens) => save.mutate({ userId: row.user_id, screens })}
@@ -276,7 +283,7 @@ function ScreenChooser({
           variant="outline"
           disabled={busy || (standard && !changed)}
           onClick={() => {
-            setDraft(ALL_KEYS);
+            setDraft(STANDARD_KEYS);
             onReset();
           }}
         >
