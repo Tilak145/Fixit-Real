@@ -79,7 +79,7 @@ type Row = Record<string, unknown>;
 const SYSTEM_COLUMNS = ["created_at", "updated_at"];
 
 /** The column naming the quote request, in the lists that show a customer's FixIt number. */
-const REQUEST_KEY: Record<string, string> = { quote_requests: "id", quote_request_contacts: "quote_request_id", messages: "quote_request_id" };
+const REQUEST_KEY: Record<string, string> = { quote_requests: "id", messages: "quote_request_id" };
 const PAGE_SIZE = 100;
 
 function cellText(value: unknown): string {
@@ -191,7 +191,7 @@ function ResourceTable({ table, label, listColumns, primaryKey, select }: {
       // A request's customer number is looked up by the database from the list
       // of requests on this page, so it is right even for a customer who is not
       // in the first page of accounts.
-      // Contact details and messages are rows about a request, so they carry the same number.
+      // Messages are rows about a request, so they carry the same number.
       const requestKey = REQUEST_KEY[table];
       if (requestKey && loaded.length > 0) {
         const { data: numbers } = await client.rpc("request_customer_numbers", {
