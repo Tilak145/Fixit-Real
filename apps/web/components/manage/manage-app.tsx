@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Building2, CalendarDays, LayoutGrid, Menu, Star, User, Users, Wrench } from "lucide-react";
+import { Building2, CalendarDays, DollarSign, LayoutGrid, Menu, Star, User, Users, Wrench } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import type { Organization, OrganizationKind } from "@/lib/manage-model";
 import { createOrganization, getMyOrganization } from "@/components/manage/data";
@@ -14,6 +14,7 @@ import { Repairs } from "@/components/manage/repairs";
 import { Tenants } from "@/components/manage/tenants";
 import { Calendar } from "@/components/manage/calendar";
 import { Pros } from "@/components/manage/pros";
+import { Money } from "@/components/manage/money";
 import { reportsQuery } from "@/components/manage/tenant-reports";
 import { NotificationBell } from "@/components/fixit/notification-bell";
 import { Card, ErrorState, field, Loading, primaryButton } from "@/components/manage/ui";
@@ -26,6 +27,7 @@ const NAV = [
   { view: "tenants", label: "Tenants", icon: Users },
   { view: "calendar", label: "Calendar", icon: CalendarDays },
   { view: "pros", label: "Your pros", icon: Star },
+  { view: "money", label: "Money", icon: DollarSign },
 ];
 
 /** The landlord and property manager dashboard at /manage. */
@@ -163,7 +165,7 @@ function Dashboard({ organization, onSignOut }: { organization: Organization; on
     <div className="min-h-screen bg-[#F3F6FB] text-[#0B1B33]">
       {/* Shrinks to fit a narrower window, so it keeps the same layout as the full-size design. */}
       <div className="lg:[zoom:0.65] min-[1280px]:[zoom:0.78] min-[1440px]:[zoom:0.88] min-[1640px]:[zoom:1]">
-      <header className="flex items-center justify-between gap-3 bg-[#0F2447] px-4 py-3 text-white">
+      <header className="print:hidden flex items-center justify-between gap-3 bg-[#0F2447] px-4 py-3 text-white">
         <div className="flex items-center gap-3">
           <button type="button" aria-label="Menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)} className="lg:hidden">
             <Menu className="h-6 w-6" aria-hidden="true" />
@@ -180,7 +182,7 @@ function Dashboard({ organization, onSignOut }: { organization: Organization; on
         </div>
       </header>
       <div className="lg:flex">
-        <aside className={`${menuOpen ? "block" : "hidden"} bg-[#0F2447] px-3 py-4 text-white lg:block lg:min-h-[calc(154vh-72px)] lg:w-[250px] lg:flex-none min-[1280px]:min-h-[calc(128vh-72px)] min-[1440px]:min-h-[calc(114vh-72px)] min-[1640px]:min-h-[calc(100vh-72px)]`}>
+        <aside className={`${menuOpen ? "block" : "hidden"} bg-[#0F2447] px-3 py-4 text-white lg:block print:!hidden lg:min-h-[calc(154vh-72px)] lg:w-[250px] lg:flex-none min-[1280px]:min-h-[calc(128vh-72px)] min-[1440px]:min-h-[calc(114vh-72px)] min-[1640px]:min-h-[calc(100vh-72px)]`}>
           <p className="flex items-center gap-3 rounded-xl border border-white/15 bg-white/10 px-4 py-3 text-[15px] font-semibold">
             <Building2 className="h-5 w-5" aria-hidden="true" />
             {organization.kind === "company" ? "Property Manager" : "Landlord"}
@@ -217,6 +219,7 @@ function Dashboard({ organization, onSignOut }: { organization: Organization; on
           {view === "tenants" ? <Tenants organization={organization} /> : null}
           {view === "calendar" ? <Calendar organization={organization} /> : null}
           {view === "pros" ? <Pros organization={organization} /> : null}
+          {view === "money" ? <Money organization={organization} /> : null}
           {view === "overview" ? <Overview organization={organization} /> : null}
         </main>
       </div>
