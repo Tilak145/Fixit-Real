@@ -10,7 +10,7 @@ import { listProperties, listUnits } from "@/components/manage/data";
 import { getJobActivity } from "@/components/manage/overview-data";
 import { Repeats } from "@/components/manage/repeats";
 import { listRepairs } from "@/components/manage/repair-data";
-import { Card, ErrorState, Loading, quietButton } from "@/components/manage/ui";
+import { Card, ErrorState, Loading, quietButton, PageHeader } from "@/components/manage/ui";
 
 type View = "month" | "week" | "day";
 
@@ -85,7 +85,7 @@ export function Calendar({ organization }: { organization: Organization }) {
 
   return (
     <>
-      <h1 className="mb-5 font-display text-[28px] font-bold">Calendar</h1>
+      <PageHeader title="Calendar" subtitle="Visits, planned work and anything overdue." />
 
       {late.length > 0 ? (
         <Card title={`Overdue (${late.length})`}>

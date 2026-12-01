@@ -36,7 +36,7 @@ import {
   type Activity,
 } from "@/components/manage/repair-data";
 import { PriorityText, RepairForm, StatusPill } from "@/components/manage/repairs";
-import { Card, field, primaryButton, quietButton } from "@/components/manage/ui";
+import { Card, field, primaryButton, quietButton, fileInput } from "@/components/manage/ui";
 
 function Problem({ error }: { error: unknown }) {
   return error ? <p role="alert" className="mt-2 text-[13.5px] text-[#B42318]">{(error as Error).message}</p> : null;
@@ -297,7 +297,7 @@ function Files({ organization, repair }: { organization: Organization; repair: R
             const good = chosen.filter((file) => !attachmentProblem(file));
             if (good.length > 0) add.mutate(good);
           }}
-          className="mt-1 block w-full text-[13px] font-normal"
+          className={fileInput}
         />
       </label>
       {add.isPending ? <p role="status" className="mt-1 text-[13px]">Uploading…</p> : null}

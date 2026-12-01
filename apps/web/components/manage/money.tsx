@@ -9,7 +9,7 @@ import { dollarsToCents, money, plainDate, type Repair } from "@/lib/repair-mode
 import { listProperties, listUnits } from "@/components/manage/data";
 import { listRepairs } from "@/components/manage/repair-data";
 import { addRecord, fileLink, listRecords, removeRecord, setPaid, type NewRecord } from "@/components/manage/money-data";
-import { Card, ErrorState, field, Loading, primaryButton, quietButton } from "@/components/manage/ui";
+import { Card, ErrorState, field, Loading, primaryButton, quietButton, fileInput, PageHeader } from "@/components/manage/ui";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const select = field.replace("mt-1 ", "").replace("w-full", "w-auto");
@@ -77,9 +77,7 @@ export function Money({ organization }: { organization: Organization }) {
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-[28px] font-bold">Money</h1>
-        <div className="flex flex-wrap gap-2 print:hidden">
+      <PageHeader title="Money" subtitle="What you spent on repairs, what is paid and what is still owed.">
           <button type="button" className={quietButton} disabled={shown.length === 0} onClick={download}>
             <Download className="h-4 w-4" aria-hidden="true" /> Spreadsheet
           </button>
@@ -89,8 +87,7 @@ export function Money({ organization }: { organization: Organization }) {
           <button type="button" className={primaryButton} disabled={properties.length === 0} onClick={() => setForm({ repair: null })}>
             <Plus className="h-4 w-4" aria-hidden="true" /> Add a cost
           </button>
-        </div>
-      </div>
+      </PageHeader>
 
       <div className="mb-4 flex flex-wrap gap-2 print:hidden">
         <select aria-label="Property" value={filter.propertyId} onChange={(e) => setFilter({ ...filter, propertyId: e.target.value })} className={select}>
@@ -332,7 +329,7 @@ function RecordForm({
           </label>
           <label className="block text-[13px] font-bold">
             Photo or PDF of the bill (optional)
-            <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="mt-1 block w-full text-[13px] font-normal" />
+            <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,application/pdf" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className={fileInput} />
           </label>
           <label className="flex items-center gap-2 self-end text-[13.5px]">
             <input type="checkbox" checked={input.paid} onChange={(e) => set({ paid: e.target.checked })} /> Already paid

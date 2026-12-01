@@ -27,7 +27,7 @@ import {
   setUnitArchived,
   type PropertyInput,
 } from "@/components/manage/data";
-import { Card, EmptyState, ErrorState, field, Loading, primaryButton, quietButton } from "@/components/manage/ui";
+import { Card, EmptyState, ErrorState, field, Loading, primaryButton, quietButton, fileInput, PageHeader } from "@/components/manage/ui";
 
 const KIND_ICON = { residential: Home, apartment: Building2, commercial: Store, vacation: Sun };
 
@@ -61,12 +61,11 @@ export function Properties({ organization }: { organization: Organization }) {
 
   return (
     <>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-[28px] font-bold">Properties</h1>
+      <PageHeader title="Properties" subtitle="Your buildings and the units inside them.">
         <button type="button" onClick={() => setEditing("new")} className={primaryButton}>
           <Plus className="h-4 w-4" aria-hidden="true" /> Add property
         </button>
-      </div>
+      </PageHeader>
 
       {editing ? (
         <PropertyForm
@@ -81,7 +80,7 @@ export function Properties({ organization }: { organization: Organization }) {
       ) : null}
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <label className="flex min-w-[220px] flex-1 items-center gap-2 rounded-lg border border-[#D8DFEA] bg-white px-3">
+        <label className="flex min-w-[220px] flex-1 items-center gap-2 rounded-lg border border-[#C3CDDD] bg-white px-3">
           <Search className="h-4 w-4 text-[#5B6880]" aria-hidden="true" />
           <input
             aria-label="Search properties"
@@ -243,7 +242,7 @@ function PropertyForm({
               setProblem(bad);
               setPhoto(bad ? null : file);
             }}
-            className="mt-1 block w-full text-[13px] font-normal"
+            className={fileInput}
           />
         </label>
         {problem || save.isError ? (

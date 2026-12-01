@@ -83,7 +83,7 @@ function CodeForm({ onCode }: { onCode: (code: string) => void }) {
           autoCapitalize="characters"
           autoComplete="off"
           maxLength={12}
-          className="mt-1 h-12 w-full rounded-lg border border-[#D8DFEA] bg-white px-3 text-center font-mono text-[20px] uppercase tracking-[0.12em]"
+          className="mt-1 h-12 w-full rounded-lg border border-[#C3CDDD] bg-white px-3 text-center font-mono text-[20px] uppercase tracking-[0.12em]"
         />
       </label>
       <button type="submit" disabled={!code} className={primaryButton + " mt-2 w-full justify-center"}>

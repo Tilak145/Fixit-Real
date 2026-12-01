@@ -6,7 +6,7 @@ import type { Organization } from "@/lib/manage-model";
 import { TenantReports } from "@/components/manage/tenant-reports";
 import { listProperties, listUnits } from "@/components/manage/data";
 import { cancelInvitation, createInvitation, endTenancy, listInvitations, listTenancies, tenantLink, type NewInvitation } from "@/components/tenant/data";
-import { Card, EmptyState, ErrorState, field, Loading, primaryButton, quietButton } from "@/components/manage/ui";
+import { Card, EmptyState, ErrorState, field, Loading, primaryButton, quietButton, PageHeader } from "@/components/manage/ui";
 
 const day = (value: string) => new Date(value).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
@@ -52,7 +52,7 @@ export function Tenants({ organization }: { organization: Organization }) {
 
   return (
     <>
-      <h1 className="mb-5 font-display text-[28px] font-bold">Tenants</h1>
+      <PageHeader title="Tenants" subtitle="Invite tenants and answer what they report." />
 
       <TenantReports
         organizationId={organization.id}

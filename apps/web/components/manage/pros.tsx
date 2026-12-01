@@ -7,7 +7,7 @@ import { Star } from "lucide-react";
 import type { Organization } from "@/lib/manage-model";
 import { money } from "@/lib/repair-model";
 import { listOrgPros, setProSaved } from "@/components/manage/planning-data";
-import { EmptyState, ErrorState, Loading, quietButton } from "@/components/manage/ui";
+import { EmptyState, ErrorState, Loading, quietButton, PageHeader } from "@/components/manage/ui";
 
 export const orgProsQuery = (organizationId: string) => ({
   queryKey: ["manage", "pros", organizationId],
@@ -27,10 +27,7 @@ export function Pros({ organization }: { organization: Organization }) {
 
   return (
     <>
-      <h1 className="mb-1 font-display text-[28px] font-bold">Your pros</h1>
-      <p className="mb-4 text-[13.5px] text-[#475569]">
-        Professionals who have quoted or worked for you. Saved ones are marked when they send a price.
-      </p>
+      <PageHeader title="Your pros" subtitle="Professionals who have quoted or worked for you. Saved ones are marked when they send a price." />
       {save.error ? <p role="alert" className="mb-2 text-[13.5px] text-[#B42318]">{(save.error as Error).message}</p> : null}
       {pros.data.length === 0 ? (
         <EmptyState title="No pros yet" body="Once a professional sends you a price, they appear here." />

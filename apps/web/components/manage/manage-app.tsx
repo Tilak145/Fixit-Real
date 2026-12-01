@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Building2, CalendarDays, DollarSign, Lock, LayoutGrid, Menu, Star, User, Users, Wrench } from "lucide-react";
+import { Building2, CalendarDays, DollarSign, Lock, UsersRound, LayoutGrid, Menu, Star, User, Users, Wrench } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import type { Organization, OrganizationKind } from "@/lib/manage-model";
 import { createOrganization, getMyFeatures, getMyOrganization } from "@/components/manage/data";
@@ -15,6 +15,7 @@ import { Tenants } from "@/components/manage/tenants";
 import { Calendar } from "@/components/manage/calendar";
 import { Pros } from "@/components/manage/pros";
 import { Money } from "@/components/manage/money";
+import { JoinTeam, myRole, ROLES, Team } from "@/components/manage/team";
 import { reportsQuery } from "@/components/manage/tenant-reports";
 import { NotificationBell } from "@/components/fixit/notification-bell";
 import { Card, ErrorState, field, Loading, primaryButton } from "@/components/manage/ui";
@@ -28,6 +29,7 @@ const NAV = [
   { view: "calendar", label: "Calendar", icon: CalendarDays },
   { view: "pros", label: "Your pros", icon: Star },
   { view: "money", label: "Money", icon: DollarSign },
+  { view: "team", label: "Team", icon: UsersRound },
 ];
 
 /** The landlord and property manager dashboard at /manage. */
@@ -108,6 +110,7 @@ function Setup({ email, onSignOut }: { email: string; onSignOut: () => void }) {
   ];
   return (
     <Page>
+      <JoinTeam />
       <Card title="Set up your property account">
         <form
           className="grid gap-3"
@@ -160,6 +163,7 @@ function Dashboard({ organization, onSignOut }: { organization: Organization; on
   // The sections this account's plan does not include. The database enforces it too.
   const features = useQuery({ queryKey: ["manage", "features", organization.id], queryFn: () => getMyFeatures(organization.id), refetchInterval: 60_000 });
   const locked = (target: string) => features.data?.[target] === false;
+  const role = useQuery({ queryKey: ["manage", "role", organization.id], queryFn: () => myRole(organization.id) });
   // Tenant reports still to be answered, shown beside Tenants in the menu.
   const reports = useQuery(reportsQuery(organization.id));
   const waiting = (reports.data ?? []).filter((report) => report.status === "waiting").length;
@@ -192,7 +196,7 @@ function Dashboard({ organization, onSignOut }: { organization: Organization; on
           </p>
           <p className="mb-2 mt-5 px-3 text-[12px] font-semibold tracking-wide text-white/60">WORKSPACE</p>
           <nav className="space-y-1">
-            {NAV.map(({ view: target, label, icon: Icon }) => (
+            {NAV.filter((item) => !(item.view === "money" && role.data === "coordinator")).map(({ view: target, label, icon: Icon }) => (
               <Link
                 key={target}
                 href={target === "overview" ? "/manage" : `/manage?view=${target}`}
@@ -218,10 +222,20 @@ function Dashboard({ organization, onSignOut }: { organization: Organization; on
                 : "FixIt has not approved sending jobs from this account. Contact FixIt support."}
             </p>
           ) : null}
+          {role.data === "read_only" || role.data === "accounting" ? (
+            <p role="status" className="mb-4 rounded-xl border border-[#C9D3E3] bg-white px-4 py-3 text-[13.5px] font-bold text-[#33466B]">
+              Your role: {ROLES[role.data].label}. {ROLES[role.data].can}
+            </p>
+          ) : null}
           {locked(view) ? <PaidOnly section={NAV.find((item) => item.view === view)!.label} /> : null}
           {!locked(view) && features.isSuccess ? (
             <>
-                            </>
+              {view === "tenants" ? <Tenants organization={organization} /> : null}
+              {view === "calendar" ? <Calendar organization={organization} /> : null}
+              {view === "pros" ? <Pros organization={organization} /> : null}
+              {view === "money" ? <Money organization={organization} /> : null}
+              {view === "team" ? <Team organization={organization} /> : null}
+            </>
           ) : null}
           {view === "properties" ? <Properties organization={organization} /> : null}
           {view === "repairs" ? <Repairs organization={organization} /> : null}
@@ -235,15 +249,18 @@ function Dashboard({ organization, onSignOut }: { organization: Organization; on
 
 function PaidOnly({ section }: { section: string }) {
   return (
-    <Card title={`${section} is part of the paid plan`}>
-      <p className="text-[14px] text-[#475569]">
-        Your account is on the free plan. Anything you saved here before is kept.{" "}
-        <a href={`mailto:support@fixitls.com?subject=${encodeURIComponent("Paid plan for my property account")}`} className="font-bold text-[#1457C0] hover:underline">
-          Ask FixIt about the paid plan
-        </a>
-        .
+    <div className="mb-4 rounded-2xl border border-[#E4E9F1] bg-white px-6 py-12 text-center shadow-sm">
+      <span className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full bg-[#FFF0E3] text-[#B4470A]">
+        <Lock className="h-6 w-6" aria-hidden="true" />
+      </span>
+      <h1 className="font-display text-[22px] font-bold">{section} is part of the paid plan</h1>
+      <p className="mx-auto mb-5 mt-1 max-w-[420px] text-[14px] text-[#475569]">
+        Your account is on the free plan. Anything you saved here before is kept.
       </p>
-    </Card>
+      <a href={`mailto:support@fixitls.com?subject=${encodeURIComponent("Paid plan for my property account")}`} className={primaryButton}>
+        Ask FixIt about the paid plan
+      </a>
+    </div>
   );
 }
 

@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { listCategories } from "@/components/manage/repair-data";
-import { Card, ErrorState, field, Loading, primaryButton, quietButton } from "@/components/manage/ui";
+import { Card, ErrorState, field, Loading, primaryButton, quietButton, fileInput } from "@/components/manage/ui";
 import { ReportThread } from "@/components/tenant/report-thread";
 import { confirmReport, myReports, reportProblem, withdrawReport, type MyReport } from "@/components/tenant/reports-data";
 import { REPORT_FILE_TYPES, reportFileProblem, reportState } from "@/lib/tenant-report";
@@ -167,7 +167,7 @@ function ReportForm({
               setProblem(chosen.map(reportFileProblem).find(Boolean) ?? null);
               setFiles(chosen.filter((file) => !reportFileProblem(file)));
             }}
-            className="mt-1 block w-full text-[13px] font-normal"
+            className={fileInput}
           />
         </label>
         {problem || send.isError ? <p role="alert" className="text-[13.5px] text-[#B42318]">{problem ?? (send.error as Error).message}</p> : null}

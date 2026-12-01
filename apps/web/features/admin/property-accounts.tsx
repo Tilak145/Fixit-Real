@@ -33,7 +33,7 @@ async function accounts(): Promise<Account[]> {
   return (data ?? []) as Account[];
 }
 
-const SECTION: Record<string, string> = { tenants: "Tenants", calendar: "Calendar", pros: "Your pros", money: "Money" };
+const SECTION: Record<string, string> = { tenants: "Tenants", calendar: "Calendar", pros: "Your pros", money: "Money", team: "Team" };
 
 async function planByAccount(): Promise<Record<string, string>> {
   const { data, error } = await requireSupabase().rpc("admin_property_plans");
