@@ -667,9 +667,10 @@ export function ProviderDashboard() {
       if (error) throw new Error(error.message);
       // Only this business's services and cities: an account that is also staff can
       // read every request, and its business must not be shown them all.
-      const [mine, covered] = await Promise.all([
+      const [mine, covered, sent] = await Promise.all([
         supabase.from("provider_services").select("category_slug").eq("provider_id", provider.data!.id),
         supabase.from("provider_service_areas").select("city").eq("provider_id", provider.data!.id),
+        supabase.from("lead_sends").select("request_id").eq("provider_id", provider.data!.id),
       ]);
       if (mine.error) throw new Error(mine.error.message);
       if (covered.error) throw new Error(covered.error.message);
@@ -677,6 +678,7 @@ export function ProviderDashboard() {
         id: provider.data!.id,
         services: (mine.data ?? []).map((s) => s.category_slug as string),
         cities: (covered.data ?? []).map((a) => a.city as string),
+        sent: (sent.data ?? []).map((s) => s.request_id as string),
       }).slice(0, 50);
       // Contact details arrive as a separate list: the database only returns
       // the rows this professional may see, which is the lead they accepted.

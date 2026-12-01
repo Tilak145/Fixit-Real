@@ -20,3 +20,8 @@ test("their service in a city they do not serve is not shown", () => {
 test("a job they already took stays, even outside their current services", () => {
   assert.equal(leadsForBusiness([row("plumbing", "Hudson, OH", "me")], electrician).length, 1);
 });
+test("a request FixIt's team sent them is shown, even from another city", () => {
+  const sent = { ...electrician, sent: ["r1"] };
+  assert.equal(leadsForBusiness([{ id: "r1", ...row("electrical", "Hudson, OH") }], sent).length, 1);
+  assert.deepEqual(leadsForBusiness([{ id: "r2", ...row("electrical", "Hudson, OH") }], sent), []);
+});
