@@ -379,10 +379,6 @@ export function SiteFooter() {
           <Link href="/pro/dashboard" className="mb-2 block text-sm hover:text-white">
             Pro sign in
           </Link>
-          {/* A separate door for the people who run FixIt; customer accounts use /login. */}
-          <Link href="/admin" className="mb-2 block text-sm hover:text-white">
-            Manager Sign-In
-          </Link>
         </div>
         <div className="col-span-2 lg:col-span-1">
           <strong className="mb-3 block text-sm text-white">Get in touch</strong>
