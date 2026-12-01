@@ -8,6 +8,7 @@ import { ServiceWaitlist } from "@/components/fixit/service-waitlist";
 import { listCategories, searchPros, getCategory, resolveVisitorCity } from "@/lib/fixit-server";
 import { parseFilter, parsePage } from "@/lib/pro-ranking";
 import { serviceDescription, serviceTitle } from "@/lib/page-titles";
+import { SERVICE_CONTENT } from "@/lib/service-content";
 
 export const dynamic = "force-dynamic";
 
@@ -46,6 +47,7 @@ export default async function ServiceCategoryPage({
     listCategories(),
   ]);
   const cityQuery = chosenCity ? `?city=${encodeURIComponent(chosenCity)}` : "";
+  const extra = SERVICE_CONTENT[slug];
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -53,10 +55,13 @@ export default async function ServiceCategoryPage({
       <section className="bg-secondary px-6 py-12 text-white">
         <div className="mx-auto max-w-[1280px]">
           <h1 className="mb-2 font-display text-4xl font-bold">
-            {category.name} Services{chosenCity ? ` in ${chosenCity}` : ""}
+            {extra ? `${extra.heading} in ${chosenCity ?? "Akron, Ohio"}` : `${category.name} Services${chosenCity ? ` in ${chosenCity}` : ""}`}
           </h1>
           <p className="text-[#DCE6F2]">
-            Trusted {category.name.toLowerCase()} professionals {chosenCity ? `who serve ${chosenCity}` : "near you"}, ready to quote your job.
+            {/* Never say pros are ready on a page that has none. */}
+            {extra && result.matched === 0
+              ? "Describe the problem once. We are still signing up local pros for this."
+              : `Trusted ${category.name.toLowerCase()} professionals ${chosenCity ? `who serve ${chosenCity}` : "near you"}, ready to quote your job.`}
           </p>
         </div>
       </section>
@@ -121,6 +126,37 @@ export default async function ServiceCategoryPage({
             city={chosenCity}
           />
         )}
+
+        {extra ? (
+          <div className="mt-12 grid gap-10">
+            <div>
+              <h2 className="mb-4 font-display text-2xl font-semibold">{extra.jobsTitle}</h2>
+              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {extra.jobs.map((job) => (
+                  <li key={job.name} className="rounded-xl border border-border bg-card p-4">
+                    <h3 className="mb-1 text-[15px] font-bold">{job.name}</h3>
+                    <p className="text-sm leading-relaxed text-muted-foreground">{job.detail}</p>
+                  </li>
+                ))}
+              </ul>
+              <Link
+                href={`/request?service=${category.slug}${chosenCity ? `&city=${encodeURIComponent(chosenCity)}` : ""}`}
+                className="mt-5 inline-flex rounded-md bg-accent px-6 py-3 text-sm font-bold text-accent-foreground hover:bg-accent/90"
+              >
+                Describe your problem
+              </Link>
+            </div>
+            <div className="max-w-[760px]">
+              <h2 className="mb-4 font-display text-2xl font-semibold">Common questions</h2>
+              {extra.tips.map((tip) => (
+                <div key={tip.question} className="mb-4">
+                  <h3 className="mb-1 text-[15px] font-bold">{tip.question}</h3>
+                  <p className="text-sm leading-relaxed text-muted-foreground">{tip.answer}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
       </section>
       <SiteFooter />
     </div>
