@@ -59,7 +59,7 @@ export default async function ServiceCategoryPage({
           </h1>
           <p className="text-[#DCE6F2]">
             {/* Never say pros are ready on a page that has none. */}
-            {extra && result.matched === 0
+            {result.matched === 0
               ? "Describe the problem once. We are still signing up local pros for this."
               : `Trusted ${category.name.toLowerCase()} professionals ${chosenCity ? `who serve ${chosenCity}` : "near you"}, ready to quote your job.`}
           </p>
