@@ -33,6 +33,20 @@ async function accounts(): Promise<Account[]> {
   return (data ?? []) as Account[];
 }
 
+const SECTION: Record<string, string> = { tenants: "Tenants", calendar: "Calendar", pros: "Your pros", money: "Money" };
+
+async function planByAccount(): Promise<Record<string, string>> {
+  const { data, error } = await requireSupabase().rpc("admin_property_plans");
+  if (error) throw new Error(error.message);
+  return Object.fromEntries(((data ?? []) as Array<{ organization_id: string; plan: string }>).map((row) => [row.organization_id, row.plan]));
+}
+
+async function freeSections(): Promise<Array<{ feature: string; free: boolean }>> {
+  const { data, error } = await requireSupabase().rpc("admin_property_features");
+  if (error) throw new Error(error.message);
+  return (data ?? []) as Array<{ feature: string; free: boolean }>;
+}
+
 /**
  * Landlords and property managers: how many there are, how busy, and the
  * owner's decision on which may send jobs to professionals. Companies wait for
@@ -40,6 +54,19 @@ async function accounts(): Promise<Account[]> {
  */
 export function AdminPropertyAccounts() {
   const queryClient = useQueryClient();
+  const plans = useQuery({ queryKey: ["admin-property-plans"], queryFn: planByAccount });
+  const features = useQuery({ queryKey: ["admin-property-features"], queryFn: freeSections });
+  const change = useMutation({
+    mutationFn: async (input: { rpc: "set_property_plan" | "set_property_feature"; args: Record<string, unknown> }) => {
+      const { error } = await requireSupabase().rpc(input.rpc, input.args);
+      if (error) throw new Error(error.message);
+    },
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["admin-property-plans"] }),
+        queryClient.invalidateQueries({ queryKey: ["admin-property-features"] }),
+      ]),
+  });
   const list = useQuery({ queryKey: ["admin-property-accounts"], queryFn: accounts, refetchInterval: 60_000 });
   const decide = useMutation({
     mutationFn: async (input: { id: string; status: Account["status"] }) => {
@@ -78,7 +105,31 @@ export function AdminPropertyAccounts() {
         ))}
       </div>
 
-      {decide.isError ? <p role="alert" className="text-sm text-destructive">{(decide.error as Error).message}</p> : null}
+      {decide.isError || change.isError ? (
+        <p role="alert" className="text-sm text-destructive">{((decide.error ?? change.error) as Error).message}</p>
+      ) : null}
+
+      <Card>
+        <CardContent className="p-4">
+          <h2 className="font-display text-[16px] font-semibold">What free accounts can use</h2>
+          <p className="mb-3 text-[13px] text-muted-foreground">
+            Overview, Properties and Maintenance are always free. Tick a section to give it to free accounts too. Paid accounts get everything.
+          </p>
+          <div className="flex flex-wrap gap-4">
+            {(features.data ?? []).map((section) => (
+              <label key={section.feature} className="flex items-center gap-2 text-[14px] font-semibold">
+                <input
+                  type="checkbox"
+                  checked={section.free}
+                  disabled={change.isPending}
+                  onChange={(event) => change.mutate({ rpc: "set_property_feature", args: { p_feature: section.feature, p_free: event.target.checked } })}
+                />
+                {SECTION[section.feature] ?? section.feature}
+              </label>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
 
       {rows.length === 0 ? (
         <EmptyState title="No property accounts yet" description="Landlords and property managers appear here after they set up an account." />
@@ -99,7 +150,16 @@ export function AdminPropertyAccounts() {
                   {row.properties} properties • {row.units} units • {row.requests} requests ({row.open_requests} open)
                 </p>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[12.5px] font-bold">{plans.data?.[row.id] === "paid" ? "Paid plan" : "Free plan"}</span>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={change.isPending || !plans.data}
+                  onClick={() => change.mutate({ rpc: "set_property_plan", args: { p_org: row.id, p_plan: plans.data?.[row.id] === "paid" ? "free" : "paid" } })}
+                >
+                  {plans.data?.[row.id] === "paid" ? "Make free" : "Make paid"}
+                </Button>
                 {row.status !== "approved" ? (
                   <Button size="sm" disabled={decide.isPending} onClick={() => decide.mutate({ id: row.id, status: "approved" })}>
                     Approve
@@ -116,7 +176,7 @@ export function AdminPropertyAccounts() {
         </ul>
       )}
       <p className="text-[12.5px] text-muted-foreground">
-        Stopping an account does not recall jobs it has already sent. The account owner is emailed when you decide.
+        Stopping an account does not recall jobs it has already sent. The account owner is emailed when you decide. Making an account paid charges nothing: collect any payment yourself.
       </p>
     </div>
   );

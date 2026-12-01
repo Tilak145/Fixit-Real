@@ -40,6 +40,13 @@ export async function createOrganization(input: { kind: OrganizationKind; name: 
   check(error);
 }
 
+/** Which optional sections the account may use, by menu name. */
+export async function getMyFeatures(organizationId: string): Promise<Record<string, boolean>> {
+  const { data, error } = await requireSupabase().rpc("my_property_features", { p_org: organizationId });
+  check(error);
+  return Object.fromEntries(((data ?? []) as Array<{ feature: string; allowed: boolean }>).map((row) => [row.feature, row.allowed]));
+}
+
 export async function listProperties(organizationId: string): Promise<Property[]> {
   const { data, error } = await requireSupabase().from("properties").select(PROPERTY_FIELDS).eq("organization_id", organizationId);
   check(error);

@@ -4,10 +4,10 @@ import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Building2, CalendarDays, DollarSign, LayoutGrid, Menu, Star, User, Users, Wrench } from "lucide-react";
+import { Building2, CalendarDays, DollarSign, Lock, LayoutGrid, Menu, Star, User, Users, Wrench } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import type { Organization, OrganizationKind } from "@/lib/manage-model";
-import { createOrganization, getMyOrganization } from "@/components/manage/data";
+import { createOrganization, getMyFeatures, getMyOrganization } from "@/components/manage/data";
 import { Overview } from "@/components/manage/overview";
 import { Properties } from "@/components/manage/properties";
 import { Repairs } from "@/components/manage/repairs";
@@ -157,6 +157,9 @@ function Dashboard({ organization, onSignOut }: { organization: Organization; on
   const asked = useSearchParams().get("view");
   const view = NAV.some((item) => item.view === asked) ? asked! : "overview";
   const [menuOpen, setMenuOpen] = useState(false);
+  // The sections this account's plan does not include. The database enforces it too.
+  const features = useQuery({ queryKey: ["manage", "features", organization.id], queryFn: () => getMyFeatures(organization.id), refetchInterval: 60_000 });
+  const locked = (target: string) => features.data?.[target] === false;
   // Tenant reports still to be answered, shown beside Tenants in the menu.
   const reports = useQuery(reportsQuery(organization.id));
   const waiting = (reports.data ?? []).filter((report) => report.status === "waiting").length;
@@ -199,7 +202,8 @@ function Dashboard({ organization, onSignOut }: { organization: Organization; on
               >
                 <Icon className="h-5 w-5" aria-hidden="true" />
                 {label}
-                {target === "tenants" && waiting > 0 ? (
+                {locked(target) ? <Lock className="ml-auto h-4 w-4 flex-none text-white/60" aria-label="Paid plan" /> : null}
+                {target === "tenants" && waiting > 0 && !locked(target) ? (
                   <span className="ml-auto rounded-full bg-white px-2 py-0.5 text-[12px] font-bold text-[#B42318]">{waiting}</span>
                 ) : null}
               </Link>
@@ -214,17 +218,32 @@ function Dashboard({ organization, onSignOut }: { organization: Organization; on
                 : "FixIt has not approved sending jobs from this account. Contact FixIt support."}
             </p>
           ) : null}
+          {locked(view) ? <PaidOnly section={NAV.find((item) => item.view === view)!.label} /> : null}
+          {!locked(view) && features.isSuccess ? (
+            <>
+                            </>
+          ) : null}
           {view === "properties" ? <Properties organization={organization} /> : null}
           {view === "repairs" ? <Repairs organization={organization} /> : null}
-          {view === "tenants" ? <Tenants organization={organization} /> : null}
-          {view === "calendar" ? <Calendar organization={organization} /> : null}
-          {view === "pros" ? <Pros organization={organization} /> : null}
-          {view === "money" ? <Money organization={organization} /> : null}
           {view === "overview" ? <Overview organization={organization} /> : null}
         </main>
       </div>
       </div>
     </div>
+  );
+}
+
+function PaidOnly({ section }: { section: string }) {
+  return (
+    <Card title={`${section} is part of the paid plan`}>
+      <p className="text-[14px] text-[#475569]">
+        Your account is on the free plan. Anything you saved here before is kept.{" "}
+        <a href={`mailto:support@fixitls.com?subject=${encodeURIComponent("Paid plan for my property account")}`} className="font-bold text-[#1457C0] hover:underline">
+          Ask FixIt about the paid plan
+        </a>
+        .
+      </p>
+    </Card>
   );
 }
 
