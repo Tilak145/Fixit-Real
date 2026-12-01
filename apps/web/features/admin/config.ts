@@ -89,7 +89,7 @@ export const adminResources: AdminResource[] = [
   {
     table: "messages",
     label: "Messages",
-    columns: ["quote_request_id", "sender_role", "body", "created_at"],
+    columns: ["customer_number", "sender_role", "body", "created_at"],
   },
   {
     table: "service_categories",
