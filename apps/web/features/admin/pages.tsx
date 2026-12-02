@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   ChevronRight,
   BellRing,
+  Inbox,
   Building2,
   ClipboardCheck,
   ClipboardList,
@@ -65,6 +66,7 @@ import { AdminLeadIntegrity } from "./lead-integrity";
 import { AdminCustomerLookup } from "./customer-lookup";
 import { SendToPros } from "./send-to-pros";
 import { AdminChangeDetails } from "./change-details";
+import { AdminSupportMessages } from "./support-messages";
 import { AdminTrialReminders } from "./trial-reminders";
 import { AdminDispatch } from "./dispatch";
 import { AdminServiceDemand } from "./service-demand";
@@ -593,6 +595,7 @@ const SECTION_HINT: Record<string, string> = {
   trial_reminders: "Free periods ending soon, and whether each pro has been told",
   dispatch: "Emergencies waiting for a crew, nearest first",
   service_waitlist: "Who is asking for a trade nobody serves yet",
+  support_messages: "What people have written to FixIt from the website",
   pro_lookup: "Type a business's nine-digit FixIt number to find it",
   accounts: "Everyone with a FixIt account",
   tasks: "Work handed out to the team, and what is still open",
@@ -603,7 +606,7 @@ const SECTION_HINT: Record<string, string> = {
 // The sidebar groups sections the way the work is grouped, not the way the
 // tables happen to be named.
 const NAV_GROUPS: { title: string; keys: string[] }[] = [
-  { title: "Work", keys: ["tasks"] },
+  { title: "Work", keys: ["tasks", "support_messages"] },
   { title: "Marketplace", keys: ["dispatch", "providers", "pro_lookup", "customer_lookup", "change_details", "quote_requests", "lead_integrity", "appointments", "reviews", "messages"] },
   { title: "Revenue", keys: ["subscriptions", "trial_reminders"] },
   { title: "Settings", keys: ["service_waitlist", "service_categories", "service_cities", "accounts", "team", "activity"] },
@@ -710,7 +713,7 @@ export function AdminPage() {
 
   // Staff run the marketplace. The owner alone sees the screens that decide
   // who works here, reach every account, or change the site's settings.
-  const OWNER_ONLY = new Set(["subscriptions", "trial_reminders", "customer_lookup", "accounts", "team", "service_cities", "service_categories", "service_waitlist"]);
+  const OWNER_ONLY = new Set(["support_messages", "subscriptions", "trial_reminders", "customer_lookup", "accounts", "team", "service_cities", "service_categories", "service_waitlist"]);
   // Until the saved list arrives every screen stays as it was, so the menu
   // never blinks or hides pages from someone whose access is still loading.
   const available = new Set([
@@ -722,6 +725,7 @@ export function AdminPage() {
     "trial_reminders",
     "dispatch",
     "service_waitlist",
+    "support_messages",
     "pro_lookup",
     // Only for staff the owner has switched it on for.
     ...(isOwner || granted?.has("change_details") ? ["change_details"] : []),
@@ -735,7 +739,7 @@ export function AdminPage() {
     if (!isOwner && granted && key !== "tasks" && !granted.has(key)) available.delete(key);
   }
   const navigation = Object.fromEntries(
-    ["overview", "tasks", "dispatch", "service_waitlist", "pro_lookup", "subscriptions", "trial_reminders", "lead_integrity", "customer_lookup", "change_details", ...adminResources.map((resource) => resource.table), "accounts", "team", "activity"]
+    ["overview", "tasks", "dispatch", "service_waitlist", "support_messages", "pro_lookup", "subscriptions", "trial_reminders", "lead_integrity", "customer_lookup", "change_details", ...adminResources.map((resource) => resource.table), "accounts", "team", "activity"]
       .filter((key) => available.has(key))
       .map((key) => {
         const resource = adminResources.find((item) => item.table === key);
@@ -749,6 +753,7 @@ export function AdminPage() {
             : key === "trial_reminders" ? "Trial reminders"
             : key === "dispatch" ? "Emergency dispatch"
             : key === "service_waitlist" ? "Trade waitlist"
+            : key === "support_messages" ? "Support messages"
             : key === "pro_lookup" ? "Find business"
             : key === "accounts" ? "Accounts"
               : key === "team" ? "Team"
@@ -764,6 +769,7 @@ export function AdminPage() {
             : key === "trial_reminders" ? Crown
             : key === "dispatch" ? Siren
             : key === "service_waitlist" ? BellRing
+            : key === "support_messages" ? Inbox
             : key === "pro_lookup" ? Building2
             : key === "accounts" ? UsersRound
               : key === "team" ? ShieldCheck
@@ -887,6 +893,7 @@ export function AdminPage() {
           {section === "trial_reminders" && isOwner ? <AdminTrialReminders /> : null}
           {section === "dispatch" ? <AdminDispatch /> : null}
           {section === "service_waitlist" && isOwner ? <AdminServiceDemand /> : null}
+          {section === "support_messages" && isOwner ? <AdminSupportMessages isOwner={isOwner} /> : null}
           {section === "pro_lookup" ? <AdminProLookup /> : null}
           {section === "accounts" && adminAccounts ? <AdminAccounts /> : null}
           {section === "team" && isOwner ? <AdminTeam selfId={auth.user?.id ?? null} /> : null}

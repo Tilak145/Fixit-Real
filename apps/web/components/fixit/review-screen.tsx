@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
 import { NotificationBell } from "@/components/fixit/notification-bell";
 import { SITE_EMAIL } from "@/lib/site-contact";
+import { SupportForm } from "@/components/fixit/support-form";
 
 /**
  * What a professional sees until FixIt approves their business: no dashboard,
@@ -29,6 +30,7 @@ export function ReviewScreen({
   }, [queryClient]);
 
   const rejected = status === "rejected";
+  const [writing, setWriting] = useState(false);
   return (
     <div className="min-h-screen bg-background px-4 py-10" data-testid="pro-review-screen">
       <div className="mx-auto max-w-[560px]">
@@ -52,12 +54,27 @@ export function ReviewScreen({
             >
               Check or update my details
             </Link>
-            <a
-              href={`mailto:${SITE_EMAIL}`}
-              className="flex h-11 items-center justify-center rounded-md border border-border text-sm font-bold text-foreground/70 hover:border-primary hover:text-primary"
-            >
-              Contact support
-            </a>
+            {writing ? (
+              <div className="mt-2 rounded-xl border border-border p-4">
+                <SupportForm defaultTopic="review" defaultName={businessName} onClose={() => setWriting(false)} />
+              </div>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setWriting(true)}
+                  className="flex h-11 items-center justify-center rounded-md border border-border text-sm font-bold text-foreground/70 hover:border-primary hover:text-primary"
+                >
+                  Message FixIt
+                </button>
+                <p className="text-[12.5px] text-muted-foreground">
+                  Or email us at{" "}
+                  <a href={`mailto:${SITE_EMAIL}`} className="font-bold text-primary hover:underline">
+                    {SITE_EMAIL}
+                  </a>
+                </p>
+              </>
+            )}
             <Link href="/" className="mt-1 text-sm font-bold text-primary hover:underline">
               Back to FixIt home
             </Link>
