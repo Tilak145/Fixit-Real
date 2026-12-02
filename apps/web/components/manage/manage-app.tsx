@@ -19,6 +19,7 @@ import { JoinTeam, myRole, ROLES, Team } from "@/components/manage/team";
 import { reportsQuery } from "@/components/manage/tenant-reports";
 import { NotificationBell } from "@/components/fixit/notification-bell";
 import { Card, ErrorState, field, Loading, primaryButton } from "@/components/manage/ui";
+import { SITE_EMAIL } from "@/lib/site-contact";
 
 // Only screens that work are in the menu. Later phases add theirs when built.
 const NAV = [
@@ -47,6 +48,8 @@ export function ManageApp() {
     queryKey: ["manage", "organization", user?.id],
     enabled: status === "authenticated" && !!user,
     queryFn: () => getMyOrganization(user!.id),
+    // While FixIt has not approved the account, look again so the dashboard opens by itself.
+    refetchInterval: (query) => (query.state.data && query.state.data.status !== "approved" ? 8_000 : false),
   });
 
   if (status === "loading") return <Loading label="Loading…" />;
@@ -60,6 +63,9 @@ export function ManageApp() {
     );
   }
   if (!organization.data) return <Setup email={user.email ?? ""} onSignOut={() => void leave()} />;
+  if (organization.data.status !== "approved") {
+    return <WaitingForApproval name={organization.data.name} declined={organization.data.status === "rejected"} email={user.email ?? ""} onSignOut={() => void leave()} />;
+  }
   return <Dashboard organization={organization.data} onSignOut={() => void leave()} />;
 }
 
@@ -73,6 +79,31 @@ function Page({ children }: { children: React.ReactNode }) {
         {children}
       </div>
     </div>
+  );
+}
+
+/**
+ * Property management is being tested, so a new account does nothing until FixIt
+ * approves it. The database refuses its writes too; this screen says why.
+ */
+function WaitingForApproval({ name, declined, email, onSignOut }: { name: string; declined: boolean; email: string; onSignOut: () => void }) {
+  return (
+    <Page>
+      <Card title={declined ? "FixIt has not approved this account" : "Waiting for FixIt to approve your account"}>
+        <p className="mb-2 text-[12px] font-bold uppercase tracking-wide text-[#5B6880]">{name}</p>
+        <p className="mb-4 text-[14px] leading-relaxed text-[#475569]">
+          {declined
+            ? "Property management is open to a small group while FixIt tests it. This account is not part of it right now."
+            : "Property management is open to a small group while FixIt tests it. You will be emailed when your account is approved, and this page opens by itself."}{" "}
+          Questions? Write to{" "}
+          <a href={`mailto:${SITE_EMAIL}`} className="font-bold text-[#1457C0] hover:underline">{SITE_EMAIL}</a>.
+        </p>
+        <p className="text-center text-[13px] text-[#475569]">
+          Signed in as <span className="break-all font-bold">{email}</span>.{" "}
+          <button type="button" onClick={onSignOut} className="font-bold text-[#1457C0] hover:underline">Sign out</button>
+        </p>
+      </Card>
+    </Page>
   );
 }
 

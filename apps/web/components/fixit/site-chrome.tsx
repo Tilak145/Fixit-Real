@@ -8,7 +8,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { MapPin, ChevronDown, UserRound, Wrench, LogIn, LayoutDashboard } from "lucide-react";
 import { useWaitingQuotes } from "@/lib/waiting-quotes";
 import { useUnreadMessages } from "@/lib/unread-messages";
-import { SITE_EMAIL, SITE_IN_TESTING, SITE_PHONE, SITE_PHONE_HREF } from "@/lib/site-contact";
+import { PROPERTY_LINKS_PUBLIC, SITE_EMAIL, SITE_IN_TESTING, SITE_PHONE, SITE_PHONE_HREF } from "@/lib/site-contact";
 import { ProWindow, type ProWindowMode } from "@/components/fixit/pro-window";
 import { FixItLogo } from "./logo";
 import { useAuth } from "@/lib/auth-context";
@@ -171,12 +171,14 @@ function BusinessMenu({ onChoose }: { onChoose: (mode: Exclude<ProWindowMode, nu
               </span>
             </span>
           </button>
-          <Link href="/manage" onClick={() => setOpen(false)} className="mt-1 block border-t border-border px-3 py-2.5 hover:bg-muted">
-            <strong className="block text-[14px] text-secondary">Landlords &amp; property managers</strong>
-            <span className="block text-[12.5px] leading-snug text-muted-foreground">
-              Keep your properties and repairs in one place. Free.
-            </span>
-          </Link>
+          {PROPERTY_LINKS_PUBLIC ? (
+            <Link href="/manage" onClick={() => setOpen(false)} className="mt-1 block border-t border-border px-3 py-2.5 hover:bg-muted">
+              <strong className="block text-[14px] text-secondary">Landlords &amp; property managers</strong>
+              <span className="block text-[12.5px] leading-snug text-muted-foreground">
+                Keep your properties and repairs in one place. Free.
+              </span>
+            </Link>
+          ) : null}
         </div>
       ) : null}
     </div>
@@ -268,9 +270,11 @@ export function SiteHeader({ city }: { city?: string | null } = {}) {
             Services
           </SectionLink>
           {/* Narrower screens have no room; the Join menu and the footer carry the link there. */}
-          <Link href="/manage" className="hidden hover:text-primary min-[1100px]:inline">
-            Landlords
-          </Link>
+          {PROPERTY_LINKS_PUBLIC ? (
+            <Link href="/manage" className="hidden hover:text-primary min-[1100px]:inline">
+              Landlords
+            </Link>
+          ) : null}
         </nav>
         {/* Angi's arrangement: location, sign-in, join. */}
         <div className="ml-auto flex items-center gap-2.5 sm:gap-4">
@@ -383,9 +387,11 @@ export function SiteFooter() {
           <Link href="/for-businesses" className="mb-2 block text-sm hover:text-white">
             Join as a pro
           </Link>
-          <Link href="/manage" className="mb-2 block text-sm hover:text-white">
-            Landlords &amp; property managers
-          </Link>
+          {PROPERTY_LINKS_PUBLIC ? (
+            <Link href="/manage" className="mb-2 block text-sm hover:text-white">
+              Landlords &amp; property managers
+            </Link>
+          ) : null}
           <Link href="/account" className="mb-2 block text-sm hover:text-white">
             My Account
           </Link>
