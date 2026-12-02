@@ -9,19 +9,29 @@ import { listCategories, searchPros, getCategory, resolveVisitorCity } from "@/l
 import { parseFilter, parsePage } from "@/lib/pro-ranking";
 import { serviceDescription, serviceTitle } from "@/lib/page-titles";
 import { SERVICE_CONTENT } from "@/lib/service-content";
+import { placeName, placesPhrase } from "@/lib/markets";
 
 export const dynamic = "force-dynamic";
 
 // The page and its browser-tab title need the same row; read it once.
 const loadCategory = cache(getCategory);
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ city?: string }>;
+}): Promise<Metadata> {
   const { slug } = await params;
   const category = await loadCategory(slug);
   if (!category) return { title: "Service not found — FixIt" };
+  // The words people search with, in the city and state they are shopping in.
+  const { city } = await searchParams;
+  const { cities, chosenCity } = await resolveVisitorCity(city);
   return {
-    title: serviceTitle(slug, category.name),
-    description: serviceDescription(slug, category.name),
+    title: serviceTitle(slug, category.name, placeName(chosenCity)),
+    description: serviceDescription(slug, category.name, placesPhrase(chosenCity, cities.map((entry) => entry.label))),
   };
 }
 
@@ -55,7 +65,7 @@ export default async function ServiceCategoryPage({
       <section className="bg-secondary px-6 py-12 text-white">
         <div className="mx-auto max-w-[1280px]">
           <h1 className="mb-2 font-display text-4xl font-bold">
-            {extra ? `${extra.heading} in ${chosenCity ?? "Akron, Ohio"}` : `${category.name} Services${chosenCity ? ` in ${chosenCity}` : ""}`}
+            {extra ? `${extra.heading} in ${chosenCity ?? "your area"}` : `${category.name} Services${chosenCity ? ` in ${chosenCity}` : ""}`}
           </h1>
           <p className="text-[#DCE6F2]">
             {/* Never say pros are ready on a page that has none. */}

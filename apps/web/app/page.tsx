@@ -9,6 +9,9 @@ import type { ProSummary } from "@/lib/fixit";
 import { listCategories, listPros, listCategoryProCounts, resolveVisitorCity, isBackendConfigured } from "@/lib/fixit-server";
 import { ServiceIcon, CORE_CATEGORIES } from "@/components/fixit/service-icons";
 import { HeroSearch } from "@/components/fixit/hero-search";
+import { homeDescription, homeTitle } from "@/lib/page-titles";
+import { placeName, placesPhrase } from "@/lib/markets";
+import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
 
@@ -58,6 +61,17 @@ async function getHomeData(cityParam?: string) {
     featured,
     cities: offered,
     chosenCity,
+  };
+}
+
+/** The title and description name the city the visitor is shopping in, so another state reads right. */
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ city?: string }> }): Promise<Metadata> {
+  if (!(await isBackendConfigured())) return {};
+  const { city } = await searchParams;
+  const { cities, chosenCity } = await resolveVisitorCity(city);
+  return {
+    title: homeTitle(placeName(chosenCity)),
+    description: homeDescription(placesPhrase(chosenCity, cities.map((entry) => entry.label))),
   };
 }
 

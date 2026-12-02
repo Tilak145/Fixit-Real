@@ -2,6 +2,8 @@
 // and a city each have a status; a city is open to the public only when both
 // are active. This file holds the rules the screens share.
 
+import { stateName } from "./city-label.ts";
+
 export type MarketStatus = "active" | "coming_soon" | "inactive";
 
 export const MARKET_STATUSES: Array<{ value: MarketStatus; label: string; hint: string }> = [
@@ -75,3 +77,25 @@ export function parseZips(text: string): { zips: string[]; bad: string[] } {
 }
 
 export const TRAVEL_RADII = [5, 10, 15, 25, 50, 100];
+
+/** "Akron, OH" becomes "Akron, Ohio". With no city it says "your area", so no page names a place it does not know. */
+export function placeName(label: string | null | undefined): string {
+  if (!label) return "your area";
+  const code = stateOfLabel(label);
+  const state = code ? stateName(code) : null;
+  return state ? `${label.split(",")[0].trim()}, ${state}` : label.trim();
+}
+
+/**
+ * The places a page says it serves, for search results: "Akron and Cuyahoga Falls, Ohio".
+ * Takes the open cities in the chosen city's state, in the owner's order, and names the first two.
+ */
+export function placesPhrase(chosen: string | null | undefined, open: string[]): string {
+  if (!chosen) return "your area";
+  const code = stateOfLabel(chosen);
+  const sameState = open.filter((label) => stateOfLabel(label) === code);
+  const names = [chosen, ...sameState.filter((label) => label !== chosen)].slice(0, 2).map((label) => label.split(",")[0].trim());
+  const state = code ? stateName(code) : null;
+  const joined = names.join(" and ");
+  return state ? `${joined}, ${state}` : joined;
+}

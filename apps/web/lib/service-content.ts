@@ -2,7 +2,7 @@
 // and safety advice only: no prices, and no promise that a pro is free today.
 
 export interface ServiceContent {
-  /** The page heading, used before " in <city>". */
+  /** The page heading, used before " in <city>". Title and description use {place} and {places}. */
   heading: string;
   title: string;
   description: string;
@@ -14,9 +14,9 @@ export interface ServiceContent {
 export const SERVICE_CONTENT: Record<string, ServiceContent> = {
   "garage-doors": {
     heading: "Garage Door Repair",
-    title: "Garage Door Repair & Openers in Akron, Ohio — FixIt",
+    title: "Garage Door Repair & Openers in {place} — FixIt",
     description:
-      "Garage door repair and opener help in Akron and Cuyahoga Falls, Ohio: springs, openers, cables, tracks and remotes. Describe the problem once and compare prices. Free to request.",
+      "Garage door repair and opener help in {places}: springs, openers, cables, tracks and remotes. Describe the problem once and compare prices. Free to request.",
     jobsTitle: "Garage door jobs you can ask about",
     jobs: [
       { name: "Garage door opener repair", detail: "The motor hums but the door stays put, or it stops part way." },
@@ -34,9 +34,9 @@ export const SERVICE_CONTENT: Record<string, ServiceContent> = {
   },
   "appliance-repair": {
     heading: "Appliance Repair",
-    title: "Appliance Repair in Akron, Ohio: Ovens, Fridges & More — FixIt",
+    title: "Appliance Repair in {place}: Ovens, Fridges & More — FixIt",
     description:
-      "Appliance repair in Akron and Cuyahoga Falls, Ohio: refrigerators, ovens, stoves, dishwashers, washers and dryers. Describe the problem once and compare prices. Free to request.",
+      "Appliance repair in {places}: refrigerators, ovens, stoves, dishwashers, washers and dryers. Describe the problem once and compare prices. Free to request.",
     jobsTitle: "Appliance jobs you can ask about",
     jobs: [
       { name: "Refrigerator repair", detail: "Not cooling, leaking, noisy, or ice maker not working." },
