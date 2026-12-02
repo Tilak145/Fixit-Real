@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, View, type ScrollViewInstance } from 'react-native';
 import type { Edge } from 'react-native-safe-area-context';
 import { useLocalSearchParams } from 'expo-router';
 import { ArrowUp, ChevronLeft, MapPin, User } from 'lucide-react-native';
@@ -107,7 +107,7 @@ export default function ConversationPage({ edges }: { edges?: Edge[] }) {
   const thread = threads[id ?? ''] ?? ana;
   const [messages, setMessages] = useState(thread.messages);
   const [draft, setDraft] = useState('');
-  const scroller = useRef<ScrollView>(null);
+  const scroller = useRef<ScrollViewInstance>(null);
   const text = draft.trim();
 
   // Local-only: the message is added to this conversation on screen and nowhere else.

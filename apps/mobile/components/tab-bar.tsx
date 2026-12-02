@@ -14,7 +14,7 @@ type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>
  * Use it as <Tabs tabBar={props => <TabBar {...props} icons={icons} />}> with one
  * Lucide icon per route name.
  */
-export function TabBar({ state, descriptors, navigation, icons }: TabBarProps & { icons: Record<string, LucideIcon> }) {
+export function TabBar({ state, descriptors, emitter, navigateToTab, icons }: TabBarProps & { icons: Record<string, LucideIcon> }) {
   const insets = useSafeAreaInsets();
   return (
     <View role="tablist" className="border-border bg-card flex-row border-t px-3 pt-2" style={{ paddingBottom: Math.max(insets.bottom, 8) }}>
@@ -23,8 +23,8 @@ export function TabBar({ state, descriptors, navigation, icons }: TabBarProps & 
         const label = typeof options.title === 'string' ? options.title : route.name;
         const focused = state.index === index;
         const onPress = () => {
-          const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-          if (!focused && !event.defaultPrevented) navigation.navigate(route.name, route.params);
+          const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+          if (!focused && !event.defaultPrevented) navigateToTab(route.key);
         };
         const icon = icons[route.name];
         return (
