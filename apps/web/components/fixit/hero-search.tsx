@@ -147,7 +147,7 @@ export function HeroSearch({
           </div>
           {cities.length > 0 ? (
             <p className="mt-1.5 text-[12px] text-muted-foreground">
-              Now serving {cities.map((entry) => entry.label.replace(/, OH$/u, "")).join(" and ")}. More cities coming soon.
+              Now serving {servedPlaces(cities.map((entry) => entry.label))}. More cities coming soon.
             </p>
           ) : null}
         </div>
@@ -190,4 +190,11 @@ export function HeroSearch({
       ) : null}
     </>
   );
+}
+
+/** "Akron and Kent" when every place is in one state; "Akron, OH and Dallas, TX" when they are not. */
+function servedPlaces(labels: string[]): string {
+  const states = new Set(labels.map((label) => label.split(",").pop()?.trim() ?? ""));
+  const names = states.size === 1 ? labels.map((label) => label.replace(/,\s*[A-Za-z]{2}$/u, "")) : labels;
+  return names.length > 2 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names.join(" and ");
 }

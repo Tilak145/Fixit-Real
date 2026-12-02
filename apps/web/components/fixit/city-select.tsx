@@ -1,7 +1,8 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { listCities, type ServiceCity } from "@/lib/fixit";
+import { effectiveStatus } from "@/lib/markets";
+import { listCities, listStates, type ServiceCity, type ServiceState } from "@/lib/fixit";
 
 /**
  * The cities FixIt serves, read from the list the owner keeps in the dashboard.
@@ -21,13 +22,25 @@ export function useCities(): { cities: ServiceCity[]; isLoading: boolean } {
   return { cities: query.data ?? [], isLoading: query.isLoading };
 }
 
+/** The states and whether each is active, coming soon or inactive. */
+export function useStates(): { states: ServiceState[]; isLoading: boolean } {
+  const query = useQuery({
+    queryKey: ["service-states"],
+    queryFn: listStates,
+    staleTime: 5 * 60_000,
+  });
+  return { states: query.data ?? [], isLoading: query.isLoading };
+}
+
 /**
- * The cities marked "Coming soon" in the dashboard, listed at the bottom of a
- * city dropdown. They can be seen but not chosen.
+ * The cities that are on their way, listed at the bottom of a city dropdown.
+ * They can be seen but not chosen. A city the owner has marked inactive, or one
+ * in an inactive state, is not shown at all.
  */
 export function ComingSoonCities() {
   const { cities } = useCities();
-  const soon = cities.filter((city) => !city.is_active);
+  const { states } = useStates();
+  const soon = cities.filter((city) => !city.is_active && effectiveStatus(city, states) === "coming_soon");
   if (soon.length === 0) return null;
   return (
     <optgroup label="Coming soon">

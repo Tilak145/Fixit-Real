@@ -17,6 +17,8 @@
  * The web addresses must be checked by a person when a state is added: states
  * move their search pages from time to time.
  */
+import { US_STATES } from "./city-label.ts";
+
 export interface StateInfo {
   code: string;
   name: string;
@@ -40,9 +42,18 @@ export const STATES: Record<string, StateInfo> = {
 
 export const DEFAULT_STATE = "OH";
 
-/** The settings for a two-letter state code, falling back to the home state. */
+/**
+ * The settings for a two-letter state code. Ohio keeps its built-in links. Any
+ * other state gets its name and no links: the owner's verification links, kept
+ * in the database, are the source for those (see lib/verification.ts).
+ */
 export function stateInfo(code: string | null | undefined): StateInfo {
-  return STATES[(code ?? "").trim().toUpperCase()] ?? STATES[DEFAULT_STATE];
+  const key = (code ?? "").trim().toUpperCase();
+  const own = STATES[key];
+  if (own) return own;
+  const name = US_STATES.find(([abbreviation]) => abbreviation === key)?.[1];
+  if (!name) return STATES[DEFAULT_STATE];
+  return { code: key, name, licenseLookupUrl: "", registrationLookupUrl: "", registrationName: `${name} Secretary of State`, timezone: "America/New_York" };
 }
 
 /** True when this state has its own entry (so its links are really its own). */

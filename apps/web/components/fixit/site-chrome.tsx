@@ -77,7 +77,9 @@ function CityPicker({ city }: { city?: string | null }) {
         aria-label="Choose your city"
         value={selected}
         onChange={(event) => {
-          if (event.target.value) choose(event.target.value);
+          // The last choice is not a city: it sends someone outside the open places to the waiting list.
+          if (event.target.value === "__waitlist") router.push("/waitlist");
+          else if (event.target.value) choose(event.target.value);
         }}
         className="h-9 appearance-none rounded-md border border-border bg-card pl-9 pr-8 text-sm font-semibold text-foreground/80 outline-none ring-ring hover:border-primary focus:ring-2"
       >
@@ -87,6 +89,7 @@ function CityPicker({ city }: { city?: string | null }) {
           </option>
         ))}
         <ComingSoonCities />
+        <option value="__waitlist">My area is not listed…</option>
       </select>
     </span>
   );

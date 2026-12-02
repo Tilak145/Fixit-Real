@@ -9,44 +9,53 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+
 import { EmptyState, ErrorState, LoadingState } from "@/components/app/states";
 import { requireSupabase } from "@/lib/supabase";
 import { US_STATES, cityAlreadyListed, cityLabel, cleanCityName } from "@/lib/city-label";
-import { DEFAULT_STATE, isKnownState } from "@/lib/states";
+import { DEFAULT_STATE } from "@/lib/states";
+import { MARKET_STATUSES, statusLabel, type MarketState, type MarketStatus } from "@/lib/markets";
 
 interface CityRow {
   label: string;
   state: string;
   sort_order: number;
   is_active: boolean;
+  status: MarketStatus;
   lat: number | null;
   lng: number | null;
 }
+
+const statusSelect =
+  "h-9 rounded-md border border-input bg-background px-2 text-[13px] shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
 
 /**
  * The owner's city list. Adding a city is one name and one state: the label,
  * its place in the order and its map position are all worked out here, so
  * nothing has to be typed in a particular format.
  */
-export function AdminCities() {
+export function AdminCities({ onlyState, states = [] }: { onlyState?: string; states?: MarketState[] } = {}) {
   const queryClient = useQueryClient();
   const [name, setName] = useState("");
-  const [state, setState] = useState(DEFAULT_STATE);
+  const [pickedState, setState] = useState(DEFAULT_STATE);
+  const state = onlyState ?? pickedState;
+  const [newStatus, setNewStatus] = useState<MarketStatus>("coming_soon");
 
   const cities = useQuery({
     queryKey: ["admin-rows", "service_cities"],
     queryFn: async () => {
       const { data, error } = await requireSupabase()
         .from("service_cities")
-        .select("label,state,sort_order,is_active,lat,lng")
+        .select("label,state,sort_order,is_active,status,lat,lng")
         .order("sort_order")
         .order("label");
       if (error) throw new Error(error.message);
       return (data ?? []) as CityRow[];
     },
   });
-  const list = cities.data ?? [];
+  const all = cities.data ?? [];
+  // The list here is the places of one state when a state is open, else every city.
+  const list = onlyState ? all.filter((city) => city.state === onlyState) : all;
 
   const refresh = async () => {
     await queryClient.invalidateQueries({ queryKey: ["admin-rows", "service_cities"] });
@@ -55,7 +64,7 @@ export function AdminCities() {
   };
 
   const typedLabel = cityLabel(name, state);
-  const duplicate = typedLabel !== "" && cityAlreadyListed(typedLabel, list.map((city) => city.label));
+  const duplicate = typedLabel !== "" && cityAlreadyListed(typedLabel, all.map((city) => city.label));
 
   const add = useMutation({
     mutationFn: async () => {
@@ -81,36 +90,33 @@ export function AdminCities() {
       }
       const label = cityLabel(finalName, state);
       if (!label) throw new Error("Type the city's name first.");
-      if (cityAlreadyListed(label, list.map((city) => city.label))) {
+      if (cityAlreadyListed(label, all.map((city) => city.label))) {
         throw new Error(`${label} is already on the list.`);
       }
-      const sort_order = list.reduce((max, city) => Math.max(max, city.sort_order), 0) + 1;
+      const sort_order = all.reduce((max, city) => Math.max(max, city.sort_order), 0) + 1;
       const { error } = await requireSupabase()
         .from("service_cities")
-        .insert({ label, state, sort_order, is_active: true, lat, lng });
+        .insert({ label, state, sort_order, status: newStatus, lat, lng });
       if (error) throw new Error(error.message);
       return { label, located: lat !== null };
     },
     onSuccess: async ({ label, located }) => {
       setName("");
       await refresh();
-      if (located) toast.success(`${label} added. Customers and pros can pick it now.`);
+      if (located) toast.success(`${label} added as ${statusLabel(newStatus)}.`);
       else toast.warning(`${label} added, but we could not find it on the map. Check the spelling.`);
     },
     onError: (error: Error) => toast.error(error.message),
   });
 
-  const setActive = useMutation({
-    mutationFn: async (input: { label: string; is_active: boolean }) => {
-      const { error } = await requireSupabase()
-        .from("service_cities")
-        .update({ is_active: input.is_active })
-        .eq("label", input.label);
+  const setStatus = useMutation({
+    mutationFn: async (input: { label: string; status: MarketStatus }) => {
+      const { error } = await requireSupabase().from("service_cities").update({ status: input.status }).eq("label", input.label);
       if (error) throw new Error(error.message);
     },
     onSuccess: async (_data, input) => {
       await refresh();
-      toast.success(input.is_active ? `${input.label} is open.` : `${input.label} is marked coming soon.`);
+      toast.success(`${input.label} is now ${statusLabel(input.status)}.`);
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -147,7 +153,7 @@ export function AdminCities() {
     onError: (error: Error) => toast.error(error.message),
   });
 
-  const busy = add.isPending || setActive.isPending || move.isPending || remove.isPending;
+  const busy = add.isPending || setStatus.isPending || move.isPending || remove.isPending;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -161,7 +167,7 @@ export function AdminCities() {
         <CardHeader className="border-b p-5">
           <CardTitle className="text-base">Add a city</CardTitle>
           <p className="pt-1 text-[12.5px] text-muted-foreground">
-            Type the city&apos;s name and pick its state. It goes to the end of the list and is open straight away.
+            Type the city&apos;s name{onlyState ? "" : " and pick its state"}. It goes to the end of the list. Nothing opens until you set it to Active.
           </p>
         </CardHeader>
         <CardContent className="p-5">
@@ -177,16 +183,26 @@ export function AdminCities() {
                 autoComplete="off"
               />
             </div>
+            {onlyState ? null : (
+              <div className="grid gap-2">
+                <Label htmlFor="city-state">State</Label>
+                <select
+                  id="city-state"
+                  value={state}
+                  onChange={(event) => setState(event.target.value)}
+                  className="h-9 rounded-md border border-input bg-background px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                >
+                  {US_STATES.map(([code, label]) => (
+                    <option key={code} value={code}>{label}</option>
+                  ))}
+                </select>
+              </div>
+            )}
             <div className="grid gap-2">
-              <Label htmlFor="city-state">State</Label>
-              <select
-                id="city-state"
-                value={state}
-                onChange={(event) => setState(event.target.value)}
-                className="h-9 rounded-md border border-input bg-background px-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-              >
-                {US_STATES.map(([code, label]) => (
-                  <option key={code} value={code}>{label}</option>
+              <Label htmlFor="city-status">Starts as</Label>
+              <select id="city-status" value={newStatus} onChange={(event) => setNewStatus(event.target.value as MarketStatus)} className={statusSelect}>
+                {MARKET_STATUSES.map((item) => (
+                  <option key={item.value} value={item.value}>{item.label}</option>
                 ))}
               </select>
             </div>
@@ -203,9 +219,7 @@ export function AdminCities() {
             ) : (
               "Customers and professionals will see it exactly as it is shown here."
             )}
-            {typedLabel && !isKnownState(state) ? (
-              <> This is the first city in this state: licence checks still use the Ohio links until the state is set up.</>
-            ) : null}
+
           </p>
         </CardContent>
       </Card>
@@ -215,7 +229,7 @@ export function AdminCities() {
           <CardTitle className="text-base">Cities</CardTitle>
           <p className="pt-1 text-[12.5px] text-muted-foreground">
             {cities.data
-              ? `${list.length} cit${list.length === 1 ? "y" : "ies"}, in the order customers see them`
+              ? `${list.length} cit${list.length === 1 ? "y" : "ies"}${onlyState ? "" : ", in the order customers see them"}`
               : "Loading…"}
           </p>
         </CardHeader>
@@ -246,15 +260,28 @@ export function AdminCities() {
                       <p className="text-[12px] text-muted-foreground">Not placed on the map</p>
                     ) : null}
                   </div>
-                  <label className="flex items-center gap-2 text-[13px] text-foreground/80">
-                    <Switch
-                      checked={city.is_active}
+                  <div className="flex flex-col items-start gap-1">
+                    <select
+                      value={city.status}
                       disabled={busy}
-                      onCheckedChange={(checked) => setActive.mutate({ label: city.label, is_active: checked })}
-                      aria-label={`${city.label} is open`}
-                    />
-                    <span className="w-[92px]">{city.is_active ? "Open" : "Coming soon"}</span>
-                  </label>
+                      onChange={(event) => {
+                        const next = event.target.value as MarketStatus;
+                        if (next === "active" && !window.confirm(`Set ${city.label} to Active? Customers can then ask for prices there.`)) return;
+                        setStatus.mutate({ label: city.label, status: next });
+                      }}
+                      className={statusSelect}
+                      aria-label={`Status of ${city.label}`}
+                    >
+                      {MARKET_STATUSES.map((item) => (
+                        <option key={item.value} value={item.value}>{item.label}</option>
+                      ))}
+                    </select>
+                    {city.status === "active" && !city.is_active ? (
+                      <span className="text-[11.5px] text-muted-foreground">
+                        Not public yet: its state is {statusLabel(states.find((item) => item.code === city.state)?.status ?? "inactive").toLowerCase()}.
+                      </span>
+                    ) : null}
+                  </div>
                   <div className="flex items-center gap-1">
                     <Button
                       variant="ghost"
@@ -284,7 +311,7 @@ export function AdminCities() {
                       onClick={() => {
                         if (
                           !window.confirm(
-                            `Remove ${city.label}? Professionals who serve it and requests already posted there keep the name, but nobody can pick it any more. To pause a city instead, switch it to Coming soon.`,
+                            `Remove ${city.label}? Professionals who serve it and requests already posted there keep the name, but nobody can pick it any more. To pause a city instead, set it to Inactive.`,
                           )
                         ) return;
                         remove.mutate(city.label);

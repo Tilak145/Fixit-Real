@@ -99,7 +99,7 @@ export const adminResources: AdminResource[] = [
   },
   {
     table: "service_cities",
-    label: "Cities",
+    label: "Markets",
     // The label is the identity: it is what a request and a service area store,
     // and matching is an exact compare, so a new city is entered once here and
     // picked everywhere rather than typed on both sides.

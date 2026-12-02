@@ -62,7 +62,7 @@ export async function listCities(): Promise<ServiceCity[]> {
   if (!supabase) return [];
   const { data, error } = await supabase
     .from("service_cities")
-    .select("label,state,sort_order,is_active")
+    .select("label,state,sort_order,is_active,status")
     .order("sort_order");
   if (error) throw new Error(error.message);
   return (data ?? []) as ServiceCity[];
@@ -208,7 +208,7 @@ async function finishPros(
       verified: verifiedIds.has(match.id),
       // Everyone in a city's list serves that city, so the card names it rather
       // than whichever of the business's cities happened to be read last.
-      city: city ?? cityByProvider.get(match.id) ?? "Akron, OH",
+      city: city ?? cityByProvider.get(match.id) ?? "",
     };
   });
 }
@@ -304,7 +304,7 @@ export async function getPro(id: string): Promise<ProSummary | null> {
   }));
   return {
     ...data,
-    city: cities[0] ?? "Akron, OH",
+    city: cities[0] ?? "",
     areas: cities,
     hours: windows,
     acceptingWork: data.accepting_work === null ? true : Boolean(data.accepting_work),

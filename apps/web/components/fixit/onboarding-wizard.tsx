@@ -8,6 +8,8 @@ import { useQuery } from "@tanstack/react-query";
 import { currentPrice } from "@/lib/payments-price";
 import { stateFromAddress, stateInfo } from "@/lib/states";
 import { stateName } from "@/lib/city-label";
+import { TRAVEL_RADII, citiesProCanPick, parseZips, stateOfLabel } from "@/lib/markets";
+import { KIND_LABELS, linkOf, numberFits, rulesFor, safeUrl } from "@/lib/verification";
 import { SITE_EMAIL } from "@/lib/site-contact";
 import { listPaymentProducts, type PaymentProduct } from "@/lib/payments";
 import { CheckoutButton } from "@/components/payments";
@@ -23,7 +25,8 @@ import {
   type ProviderDocumentKind,
 } from "@/lib/fixit";
 import { FixItLogo } from "@/components/fixit/logo";
-import { useCities } from "@/components/fixit/city-select";
+import { useCities, useStates } from "@/components/fixit/city-select";
+import { useVerificationRules } from "@/components/fixit/verification-data";
 import { AddressInput } from "@/components/fixit/address-input";
 import { PAID_PLANS, planFitProblem } from "@/features/plans";
 
@@ -93,8 +96,12 @@ interface WizardData {
   plan: string;
   licenseNumber: string;
   licenseState: string;
-  /** The Ohio business registration number, checked against the SoS register. */
+  /** The business registration number, checked against the state's official register. */
   businessRegistration: string;
+  /** How far the pro will travel from the shop, in miles; empty means only the cities listed. */
+  radiusMiles: string;
+  /** Extra ZIP codes the pro serves, typed with commas or spaces. */
+  zips: string;
   logoUrl: string;
   /** The picked shop address's point, for emergency dispatch. Not editable. */
   shopPoint?: { lat: number | null; lng: number | null };
@@ -115,7 +122,7 @@ export function OnboardingWizard() {
     website: "",
     address: "",
     services: ["plumbing"],
-    cities: ["Akron, OH"],
+    cities: [],
     description: "",
     years: "5+ years",
     employees: "2-5",
@@ -123,6 +130,8 @@ export function OnboardingWizard() {
     licenseNumber: "",
     licenseState: "OH",
     businessRegistration: "",
+    radiusMiles: "",
+    zips: "",
     logoUrl: "",
   });
 
@@ -142,14 +151,15 @@ export function OnboardingWizard() {
       const { data: saved } = await supabase
         .from("providers")
         .select(
-          "id,business_name,website,description,years_in_business,employees,plan,logo_url",
+          "id,business_name,website,description,years_in_business,employees,plan,logo_url,service_radius_miles",
         )
         .eq("auth_user_id", user.id)
         .maybeSingle();
       if (!saved || !active) return;
-      const [services, areas] = await Promise.all([
+      const [services, areas, zipRows] = await Promise.all([
         supabase.from("provider_services").select("category_slug").eq("provider_id", saved.id),
         supabase.from("provider_service_areas").select("city").eq("provider_id", saved.id),
+        supabase.from("provider_service_zips").select("zip").eq("provider_id", saved.id),
       ]);
       // Contact details and licence numbers are private to the business, so they are read separately.
       // Without them the form must stay untouched: saving blanks would erase them.
@@ -170,6 +180,8 @@ export function OnboardingWizard() {
         licenseNumber: own.license_number ?? d.licenseNumber,
         businessRegistration: own.business_registration_number ?? "",
         logoUrl: saved.logo_url ?? "",
+        radiusMiles: saved.service_radius_miles ? String(saved.service_radius_miles) : "",
+        zips: (zipRows.data ?? []).map((row) => row.zip as string).join(", "),
         services: services.data?.map((row) => row.category_slug as string) ?? d.services,
         cities: areas.data?.map((row) => row.city as string) ?? d.cities,
       }));
@@ -181,7 +193,12 @@ export function OnboardingWizard() {
   // The cities the owner has added. A pro picks a state, then one of the cities
   // FixIt serves there: nothing is typed, so a service area is always a city a
   // customer can actually choose, spelled the same way.
-  const { cities, isLoading: citiesLoading } = useCities();
+  const { cities: everyCity, isLoading: citiesLoading } = useCities();
+  const { states } = useStates();
+  const rulesData = useVerificationRules();
+  // Only places FixIt is opening, inside a state the owner has made active: a city in
+  // another state is for the waiting list, not for a service area.
+  const cities = states.length > 0 ? citiesProCanPick(everyCity, states).map((city) => everyCity.find((c) => c.label === city.label) ?? { ...city, sort_order: 0, is_active: false }) : everyCity;
   const [areaState, setAreaState] = useState("");
   const [areaCity, setAreaCity] = useState("");
   // A pro may also pick a city marked "coming soon": it opens when FixIt approves them.
@@ -352,6 +369,7 @@ export function OnboardingWizard() {
       employees: data.employees,
       license_number: data.licenseNumber.trim() || null,
       business_registration_number: data.businessRegistration.trim() || null,
+      service_radius_miles: Number(data.radiusMiles) > 0 ? Number(data.radiusMiles) : null,
       logo_url: data.logoUrl || null,
       // Where the shop is, from the address the pro picked. A saved address is
       // re-geocoded only when the pro picks a new one.
@@ -408,6 +426,13 @@ export function OnboardingWizard() {
         .insert(data.cities.map((c) => ({ provider_id: providerId, city: c })));
       if (areasError) return failed(areasError.message);
     }
+    const { error: clearZips } = await supabase.from("provider_service_zips").delete().eq("provider_id", providerId);
+    if (clearZips) return failed(clearZips.message);
+    const { zips } = parseZips(data.zips);
+    if (zips.length > 0) {
+      const { error: zipsError } = await supabase.from("provider_service_zips").insert(zips.map((zip) => ({ provider_id: providerId, zip })));
+      if (zipsError) return failed(zipsError.message);
+    }
     setSaving(false);
     return true;
   }
@@ -415,6 +440,20 @@ export function OnboardingWizard() {
   const foundingSlots = founding.data ?? null;
   // Shown on the plan step, where it changes as the pro tries each plan.
   const planMisfit = planFitProblem(data.plan, data.cities.length, data.services.length);
+
+  // What this pro must show, from the owner's rules for the state they work in.
+  const workState = (data.licenseState || stateOfLabel(data.cities[0] ?? "") || stateFromAddress(data.address) || "OH").toUpperCase();
+  const stateRules = rulesFor(rulesData.rules, { state: workState, cities: data.cities, trades: data.services });
+  const licenseRule = stateRules.find((rule) => rule.kind === "license") ?? null;
+  const registrationRule = stateRules.find((rule) => rule.kind === "registration") ?? null;
+  const otherRules = stateRules.filter((rule) => rule !== licenseRule && rule !== registrationRule && rule.kind !== "insurance");
+  // If the rules could not be read, keep today's behaviour: a licence number is asked for.
+  const licenseRequired = rulesData.failed || rulesData.isLoading ? true : licenseRule ? licenseRule.required : false;
+  const licenseValue = data.licenseNumber.trim();
+  const licenseFits = licenseRule ? numberFits(licenseRule, licenseValue) : licenseValue.length >= 4;
+  const licenseOk = licenseValue === "" ? !licenseRequired : licenseFits;
+  const registrationLink = registrationRule ? linkOf(registrationRule, rulesData.links) : null;
+  const licenseLink = licenseRule ? linkOf(licenseRule, rulesData.links) : null;
 
   function next() {
     setError(null);
@@ -754,8 +793,36 @@ export function OnboardingWizard() {
                   </button>
                 </div>
                 <p className="mt-2 text-[12.5px] text-muted-foreground">
-                  Only the cities FixIt serves today are listed. Is yours missing? Write to {SITE_EMAIL}.
+                  Only the places FixIt is opening are listed. Not yours?{" "}
+                  <Link href="/waitlist?kind=contractor" className="font-bold text-primary hover:underline">
+                    Join the waiting list
+                  </Link>{" "}
+                  or write to {SITE_EMAIL}.
                 </p>
+                <div className="mt-5 rounded-[10px] border border-border p-3.5">
+                  <h4 className="mb-1 font-display text-[15px] font-semibold">Beyond your cities (optional)</h4>
+                  <p className="mb-3 text-[12.5px] text-muted-foreground">
+                    Reach customers nearby by distance or by ZIP code too. A job still has to be in a place FixIt has opened.
+                  </p>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="block">
+                      <span className="mb-1 block text-xs font-bold text-foreground/70">How far will you travel from your shop?</span>
+                      <select className={inputClass} value={data.radiusMiles} onChange={(e) => set({ radiusMiles: e.target.value })}>
+                        <option value="">Only my cities</option>
+                        {TRAVEL_RADII.map((miles) => (
+                          <option key={miles} value={miles}>{miles} miles</option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="block">
+                      <span className="mb-1 block text-xs font-bold text-foreground/70">Extra ZIP codes</span>
+                      <input className={inputClass} value={data.zips} onChange={(e) => set({ zips: e.target.value })} placeholder="44308, 44310" />
+                      {parseZips(data.zips).bad.length > 0 ? (
+                        <span className="mt-1 block text-[12px] text-destructive">Not a ZIP code: {parseZips(data.zips).bad.join(", ")}</span>
+                      ) : null}
+                    </label>
+                  </div>
+                </div>
               </>
             ) : (
               <p className="rounded-md border border-border bg-muted/40 px-4 py-3 text-[13px] text-muted-foreground">
@@ -777,12 +844,15 @@ export function OnboardingWizard() {
             <div className="mb-3 rounded-[10px] border border-border p-3.5">
               <div className="grid gap-3 sm:grid-cols-[1fr_120px]">
                 <label className="block">
-                  <span className="mb-1 block text-xs font-bold text-foreground/70">Licence Number (Required)</span>
+                  <span className="mb-1 block text-xs font-bold text-foreground/70">
+                    {licenseRule?.title ?? "Licence Number"} ({licenseRequired ? "Required" : "Optional"})
+                  </span>
                   <input
                     className={inputClass}
                     value={data.licenseNumber}
                     onChange={(e) => set({ licenseNumber: e.target.value })}
-                    placeholder="e.g. PL.12345"
+                    placeholder={licenseRule?.number_example ? `e.g. ${licenseRule.number_example}` : "e.g. PL.12345"}
+                    aria-invalid={licenseValue !== "" && !licenseFits}
                   />
                 </label>
                 <label className="block">
@@ -797,36 +867,72 @@ export function OnboardingWizard() {
                 </label>
               </div>
               <p className="mt-2 text-[12px] text-muted-foreground">
-                We check this number when your application is reviewed. Enter it exactly as it appears on your licence.
+                {licenseRule?.description ?? "We check this number when your application is reviewed. Enter it exactly as it appears on your licence."}
+                {licenseLink && safeUrl(licenseLink.url) ? (
+                  <>
+                    {" "}Look it up on{" "}
+                    <a href={safeUrl(licenseLink.url) ?? "#"} target="_blank" rel="noreferrer" className="font-bold text-primary hover:underline">
+                      {licenseLink.label}
+                    </a>
+                    .
+                  </>
+                ) : null}
               </p>
+              {licenseValue !== "" && !licenseFits ? (
+                <p role="alert" className="mt-1 text-[12px] text-destructive">
+                  That does not look like a {stateInfo(workState).name} licence number{licenseRule?.number_example ? `, for example ${licenseRule.number_example}` : ""}.
+                </p>
+              ) : null}
             </div>
-            <div className="mb-3 rounded-[10px] border border-border p-3.5">
-              <label className="block">
-                <span className="mb-1 block text-xs font-bold text-foreground/70">
-                  {stateInfo(data.licenseState).name} Business Registration Number (Optional)
-                </span>
-                <input
-                  className={inputClass}
-                  value={data.businessRegistration}
-                  onChange={(e) => set({ businessRegistration: e.target.value })}
-                  placeholder="e.g. 1234567"
-                />
-              </label>
-              <p className="mt-2 text-[12px] text-muted-foreground">
-                Your business&apos;s registration number from the {stateInfo(data.licenseState).registrationName}. We look it up on{" "}
-                <a
-                  href={stateInfo(data.licenseState).registrationLookupUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="font-bold text-primary hover:underline"
-                >
-                  {new URL(stateInfo(data.licenseState).registrationLookupUrl).hostname}
-                </a>{" "}
-                when your application is reviewed, so we can confirm the business is registered in{" "}
-                {stateInfo(data.licenseState).name}.
-              </p>
-            </div>
-            <DocumentSlot
+            {registrationRule || !(rulesData.rules.length > 0 && !rulesData.failed) ? (
+              <div className="mb-3 rounded-[10px] border border-border p-3.5">
+                <label className="block">
+                  <span className="mb-1 block text-xs font-bold text-foreground/70">
+                    {registrationRule?.title ?? `${stateInfo(workState).name} Business Registration Number`} ({registrationRule?.required ? "Required" : "Optional"})
+                  </span>
+                  <input
+                    className={inputClass}
+                    value={data.businessRegistration}
+                    onChange={(e) => set({ businessRegistration: e.target.value })}
+                    placeholder={registrationRule?.number_example ? `e.g. ${registrationRule.number_example}` : "e.g. 1234567"}
+                  />
+                </label>
+                <p className="mt-2 text-[12px] text-muted-foreground">
+                  {registrationRule?.description ?? `Your business's registration number from the ${stateInfo(workState).registrationName}.`}
+                  {(() => {
+                    const href = safeUrl(registrationLink?.url ?? stateInfo(workState).registrationLookupUrl);
+                    return href ? (
+                      <>
+                        {" "}We look it up on{" "}
+                        <a href={href} target="_blank" rel="noreferrer" className="font-bold text-primary hover:underline">
+                          {registrationLink?.label ?? new URL(href).hostname}
+                        </a>{" "}
+                        when your application is reviewed.
+                      </>
+                    ) : null;
+                  })()}
+                </p>
+              </div>
+            ) : null}
+            {otherRules.length > 0 ? (
+              <div className="mb-3 rounded-[10px] border border-border p-3.5">
+                <p className="mb-2 text-xs font-bold text-foreground/70">Also asked for in {stateInfo(workState).name}</p>
+                <ul className="grid gap-2 text-[12.5px] text-muted-foreground">
+                  {otherRules.map((rule) => {
+                    const link = linkOf(rule, rulesData.links);
+                    const href = link ? safeUrl(link.url) : null;
+                    return (
+                      <li key={rule.id}>
+                        <strong className="text-foreground/80">{rule.title}</strong> ({KIND_LABELS[rule.kind]}, {rule.required ? "required" : "optional"}).{" "}
+                        {rule.description}{" "}
+                        {href ? <a href={href} target="_blank" rel="noreferrer" className="font-bold text-primary hover:underline">{link?.label}</a> : null}
+                        <span className="block">Send it to {SITE_EMAIL} after you sign up.</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ) : null}            <DocumentSlot
               kind="photo_id"
               label="Photo ID (Required)"
               document={documents.photo_id}
@@ -996,8 +1102,8 @@ export function OnboardingWizard() {
               </p>
             ) : null}
             <p className="mt-3 text-[12.5px] text-[#B3261E]">
-              {data.licenseNumber.trim().length < 4 || !documents.photo_id
-                ? "Add your licence number and a photo ID above to finish."
+              {!licenseOk || !documents.photo_id
+                ? `Add ${licenseRequired ? "a valid licence number and " : ""}a photo ID above to finish.`
                 : ""}
             </p>
             <div className="mt-4 flex items-center gap-4">
@@ -1006,7 +1112,7 @@ export function OnboardingWizard() {
               </button>
               <button
                 type="button"
-                disabled={saving || Boolean(planMisfit) || data.licenseNumber.trim().length < 4 || !documents.photo_id}
+                disabled={saving || Boolean(planMisfit) || !licenseOk || !documents.photo_id}
                 onClick={async () => {
                   const ok = await saveProvider(data.plan);
                   if (ok) setDone(true);

@@ -49,7 +49,24 @@ export interface ServiceCity {
   label: string;
   state: string;
   sort_order: number;
+  /** Open to the public: the city's own status and its state's are both active. */
   is_active: boolean;
+  status: "active" | "coming_soon" | "inactive";
+}
+
+/** A state and whether it is open, coming soon or inactive. The list is public. */
+export interface ServiceState {
+  code: string;
+  name: string;
+  status: "active" | "coming_soon" | "inactive";
+}
+
+export async function listStates(): Promise<ServiceState[]> {
+  const supabase = getSupabase();
+  if (!supabase) return [];
+  const { data, error } = await supabase.from("service_states").select("code,name,status").order("name");
+  if (error) throw new Error(error.message);
+  return (data ?? []) as ServiceState[];
 }
 
 /** The owner's city list, in their chosen order. */
@@ -58,7 +75,7 @@ export async function listCities(): Promise<ServiceCity[]> {
   if (!supabase) return [];
   const { data, error } = await supabase
     .from("service_cities")
-    .select("label,state,sort_order,is_active")
+    .select("label,state,sort_order,is_active,status")
     .order("sort_order");
   if (error) throw new Error(error.message);
   return (data ?? []) as ServiceCity[];

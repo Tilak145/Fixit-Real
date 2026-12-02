@@ -8,13 +8,13 @@ import {
   ChevronLeft,
   ChevronRight,
   BellRing,
+  Globe2,
   Building2,
   ClipboardCheck,
   ClipboardList,
   Crown,
   LayoutDashboard,
   LogOut,
-  MapPin,
   MessageSquare,
   Search,
   ShieldCheck,
@@ -65,11 +65,13 @@ import { AdminLeadIntegrity } from "./lead-integrity";
 import { AdminCustomerLookup } from "./customer-lookup";
 import { SendToPros } from "./send-to-pros";
 import { AdminChangeDetails } from "./change-details";
+import { AdminMarkets } from "./markets";
+import { AdminMarketWaitlist } from "./market-waitlist-admin";
+import { AdminVerification } from "./verification-admin";
 import { AdminTrialReminders } from "./trial-reminders";
 import { AdminDispatch } from "./dispatch";
 import { AdminServiceDemand } from "./service-demand";
 import { AdminProLookup } from "./pro-lookup";
-import { AdminCities } from "./cities";
 import { AdminSignIn } from "./admin-signin";
 import { StatusPill, humanize } from "./ui";
 
@@ -573,7 +575,9 @@ const TABLE_ICONS: Record<string, typeof Wrench> = {
   appointments: CalendarDays,
   messages: MessageSquare,
   service_categories: Wrench,
-  service_cities: MapPin,
+  service_cities: Globe2,
+  market_waitlist: BellRing,
+  verification_rules: ShieldCheck,
 };
 
 /** What each section is for, in the words of the person running the product. */
@@ -585,7 +589,9 @@ const SECTION_HINT: Record<string, string> = {
   reviews: "Feedback left on professional profiles",
   messages: "Customer and pro conversations",
   service_categories: "The trades customers choose from",
-  service_cities: "The cities FixIt serves, offered to customers and pros",
+  service_cities: "Every state and city: Active, Coming soon or Inactive, and who is waiting",
+  market_waitlist: "Customers and contractors asking for places that are not open",
+  verification_rules: "What pros must show in each state, and where it is checked",
   subscriptions: "Pro subscriptions from Stripe, job verification and fraud review",
   lead_integrity: "Fake, duplicate and reported leads waiting on a decision",
   customer_lookup: "Type a customer number to see everything that customer has done",
@@ -606,7 +612,7 @@ const NAV_GROUPS: { title: string; keys: string[] }[] = [
   { title: "Work", keys: ["tasks"] },
   { title: "Marketplace", keys: ["dispatch", "providers", "pro_lookup", "customer_lookup", "change_details", "quote_requests", "lead_integrity", "appointments", "reviews", "messages"] },
   { title: "Revenue", keys: ["subscriptions", "trial_reminders"] },
-  { title: "Settings", keys: ["service_waitlist", "service_categories", "service_cities", "accounts", "team", "activity"] },
+  { title: "Settings", keys: ["service_waitlist", "service_categories", "service_cities", "market_waitlist", "verification_rules", "accounts", "team", "activity"] },
 ];
 
 type SectionKey = string;
@@ -710,7 +716,7 @@ export function AdminPage() {
 
   // Staff run the marketplace. The owner alone sees the screens that decide
   // who works here, reach every account, or change the site's settings.
-  const OWNER_ONLY = new Set(["subscriptions", "trial_reminders", "customer_lookup", "accounts", "team", "service_cities", "service_categories", "service_waitlist"]);
+  const OWNER_ONLY = new Set(["subscriptions", "trial_reminders", "customer_lookup", "accounts", "team", "service_cities", "service_categories", "service_waitlist", "market_waitlist", "verification_rules"]);
   // Until the saved list arrives every screen stays as it was, so the menu
   // never blinks or hides pages from someone whose access is still loading.
   const available = new Set([
@@ -722,6 +728,8 @@ export function AdminPage() {
     "trial_reminders",
     "dispatch",
     "service_waitlist",
+    "market_waitlist",
+    "verification_rules",
     "pro_lookup",
     // Only for staff the owner has switched it on for.
     ...(isOwner || granted?.has("change_details") ? ["change_details"] : []),
@@ -735,7 +743,7 @@ export function AdminPage() {
     if (!isOwner && granted && key !== "tasks" && !granted.has(key)) available.delete(key);
   }
   const navigation = Object.fromEntries(
-    ["overview", "tasks", "dispatch", "service_waitlist", "pro_lookup", "subscriptions", "trial_reminders", "lead_integrity", "customer_lookup", "change_details", ...adminResources.map((resource) => resource.table), "accounts", "team", "activity"]
+    ["overview", "tasks", "dispatch", "service_waitlist", "market_waitlist", "verification_rules", "pro_lookup", "subscriptions", "trial_reminders", "lead_integrity", "customer_lookup", "change_details", ...adminResources.map((resource) => resource.table), "accounts", "team", "activity"]
       .filter((key) => available.has(key))
       .map((key) => {
         const resource = adminResources.find((item) => item.table === key);
@@ -749,6 +757,8 @@ export function AdminPage() {
             : key === "trial_reminders" ? "Trial reminders"
             : key === "dispatch" ? "Emergency dispatch"
             : key === "service_waitlist" ? "Trade waitlist"
+            : key === "market_waitlist" ? "Market waiting lists"
+            : key === "verification_rules" ? "Verification rules"
             : key === "pro_lookup" ? "Find business"
             : key === "accounts" ? "Accounts"
               : key === "team" ? "Team"
@@ -764,6 +774,8 @@ export function AdminPage() {
             : key === "trial_reminders" ? Crown
             : key === "dispatch" ? Siren
             : key === "service_waitlist" ? BellRing
+            : key === "market_waitlist" ? BellRing
+            : key === "verification_rules" ? ShieldCheck
             : key === "pro_lookup" ? Building2
             : key === "accounts" ? UsersRound
               : key === "team" ? ShieldCheck
@@ -900,7 +912,9 @@ export function AdminPage() {
             />
           ) : null}
           {section === "activity" ? <AdminActivity /> : null}
-          {section === "service_cities" && isOwner ? <AdminCities /> : null}
+          {section === "service_cities" && isOwner ? <AdminMarkets /> : null}
+          {section === "market_waitlist" && isOwner ? <AdminMarketWaitlist isOwner={isOwner} /> : null}
+          {section === "verification_rules" && isOwner ? <AdminVerification /> : null}
           {resource && resource.table !== "service_cities" ? (
             <ResourceTable
               table={resource.table}

@@ -1,7 +1,8 @@
 -- What a pro must show in each place, and where the owner checks it. Both are
 -- set by the owner without changing code. A state's rules apply everywhere in the
 -- state; a city's own rules (a local permit, say) are added on top. Ohio's
--- current links and rules are kept exactly as they are today.
+-- current links and rules are kept exactly as they are today: the licence
+-- number is asked for, the business registration is optional.
 
 create table if not exists public.verification_links (
   id uuid primary key default gen_random_uuid(),
@@ -68,7 +69,7 @@ select 'OH', 'registration', 'Ohio Secretary of State business search', 'https:/
 where not exists (select 1 from public.verification_links where state = 'OH' and kind = 'registration' and city is null);
 
 insert into public.verification_requirements (state, kind, title, description, required, link_id, sort_order)
-select 'OH', 'license', 'Trade or contractor licence', 'If your trade needs a licence in Ohio, enter its number. Checked on the state''s licence site.', false,
+select 'OH', 'license', 'Trade or contractor licence', 'If your trade needs a licence in Ohio, enter its number. Checked on the state''s licence site.', true,
   (select id from public.verification_links where state = 'OH' and kind = 'license' and city is null limit 1), 1
 where not exists (select 1 from public.verification_requirements where state = 'OH' and kind = 'license' and city is null);
 insert into public.verification_requirements (state, kind, title, description, required, link_id, sort_order)

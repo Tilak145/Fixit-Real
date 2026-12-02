@@ -10,11 +10,15 @@ test("reads the state from an address or a city label", () => {
   assert.equal(stateFromAddress(null), null);
 });
 
-test("an unknown state falls back to Ohio's settings but is reported as unknown", () => {
-  assert.equal(stateInfo("TX").code, "OH");
+test("any state is supported: Ohio keeps its links, others have a name and no built-in links", () => {
+  assert.equal(stateInfo("TX").code, "TX");
+  assert.equal(stateInfo("tx").name, "Texas");
+  assert.equal(stateInfo("TX").licenseLookupUrl, "");
   assert.equal(isKnownState("TX"), false);
   assert.equal(isKnownState("oh"), true);
+  assert.equal(stateInfo("OH").licenseLookupUrl, "https://elicense.ohio.gov/");
   assert.equal(stateInfo(null).code, "OH");
+  assert.equal(stateInfo("ZZ").code, "OH");
 });
 
 test("licence numbers are shape-checked", () => {

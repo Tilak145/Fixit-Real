@@ -22,6 +22,8 @@ import { ErrorState, LoadingState } from "@/components/app/states";
 import { requireSupabase } from "@/lib/supabase";
 import { withPrivate } from "@/lib/provider-private";
 import { stateFromAddress, stateInfo } from "@/lib/states";
+import { useVerificationRules } from "@/components/fixit/verification-data";
+import { safeUrl, type VerificationKind } from "@/lib/verification";
 import { documentSignedUrl } from "@/lib/fixit";
 import { StatusPill } from "./ui";
 import { Coverage, NeedsAttention, RecentActivity, ThisWeek } from "./overview-extra";
@@ -186,6 +188,19 @@ export function AdminOverview({ onOpen, onGo }: { onOpen: (table: string) => voi
   // is a plain status change; the site lists a professional only when its
   // status is "approved", so this is what puts someone live.
   const queryClient = useQueryClient();
+  // The official site for a pro's state, from the owner's verification links; Ohio's built-in ones back them up.
+  const verification = useVerificationRules();
+  const openOfficialSite = (kind: Extract<VerificationKind, "license" | "registration">, address: unknown) => {
+    const code = stateFromAddress(String(address ?? "")) ?? "OH";
+    const own = verification.links.find((link) => link.state === code && link.kind === kind && link.city === null);
+    const info = stateInfo(code);
+    const url = safeUrl(own?.url ?? (kind === "license" ? info.licenseLookupUrl : info.registrationLookupUrl));
+    if (!url) {
+      toast.error(`No official ${kind === "license" ? "licence" : "business register"} link is set for ${info.name}. Add one under Verification rules.`);
+      return;
+    }
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
   // Runs the licence check and stores its verdict on the provider, then reloads
   // the list so the row shows the result straight away.
   const check = useMutation({
@@ -510,9 +525,7 @@ export function AdminOverview({ onOpen, onGo }: { onOpen: (table: string) => voi
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() =>
-                            window.open(stateInfo(stateFromAddress(String(pro.address ?? ""))).licenseLookupUrl, "_blank", "noopener,noreferrer")
-                          }
+                          onClick={() => openOfficialSite("license", pro.address)}
                         >
                           <ExternalLink className="h-4 w-4" aria-hidden="true" />
                           Look up
@@ -540,13 +553,7 @@ export function AdminOverview({ onOpen, onGo }: { onOpen: (table: string) => voi
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() =>
-                            window.open(
-                              stateInfo(stateFromAddress(String(pro.address ?? ""))).registrationLookupUrl,
-                              "_blank",
-                              "noopener,noreferrer",
-                            )
-                          }
+                          onClick={() => openOfficialSite("registration", pro.address)}
                         >
                           <ExternalLink className="h-4 w-4" aria-hidden="true" />
                           Look up

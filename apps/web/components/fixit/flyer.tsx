@@ -1,5 +1,6 @@
 "use client";
 
+import { useCities } from "@/components/fixit/city-select";
 import { useState } from "react";
 import { Download, Printer } from "lucide-react";
 import { toast } from "sonner";
@@ -144,7 +145,7 @@ function blankSheet(): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2
  * Draws the same one-page flyer onto a canvas, for sharing on a phone.
  * It uses the same words and plan prices as the printed sheet above.
  */
-function drawFlyer(): HTMLCanvasElement {
+function drawFlyer(place: FlyerPlace): HTMLCanvasElement {
   const { canvas, ctx } = blankSheet();
   const W = 816;
   const pad = 56;
@@ -207,7 +208,7 @@ function drawFlyer(): HTMLCanvasElement {
   ctx.fillStyle = "#4D8FE0";
   ctx.fillText("L O C A L   S E R V I C E S", pad + 54, 60);
 
-  text("Akron home repairs,", pad, 100, 430, "#FFFFFF", font(600, 27, HEADING_FONT), 31);
+  text(`${place.name} home repairs,`, pad, 100, 430, "#FFFFFF", font(600, 27, HEADING_FONT), 31);
   text("judged on the job, not the ad.", pad, 131, 430, "#F59A3D", font(600, 27, HEADING_FONT), 31);
   text(
     "One place to describe what is broken, compare written quotes from local professionals, and keep the whole job together.",
@@ -226,7 +227,7 @@ function drawFlyer(): HTMLCanvasElement {
   ctx.fillStyle = INK.deep;
   ctx.fillRect(0, headerHeight, W, 34);
   let chipX = pad;
-  for (const chip of ["Akron, OH & nearby towns", "Free to ask & compare", "Emergency plumbing, electrical & HVAC"]) {
+  for (const chip of [`${place.label} & nearby towns`, "Free to ask & compare", "Emergency plumbing, electrical & HVAC"]) {
     ctx.font = font(600, 12);
     const width = ctx.measureText(chip).width + 22;
     ctx.strokeStyle = "rgba(255,255,255,0.3)";
@@ -392,7 +393,7 @@ function drawFlyer(): HTMLCanvasElement {
   ctx.fillText("SERVING", right, y + 22);
   ctx.font = font(600, 12);
   ctx.fillStyle = INK.navy;
-  ctx.fillText("Akron, OH", right, y + 40);
+  ctx.fillText(place.label, right, y + 40);
   ctx.textAlign = "left";
 
   text(
@@ -407,13 +408,37 @@ function drawFlyer(): HTMLCanvasElement {
  * homeowners and what it offers a local professional. It prints on paper and
  * saves as a PNG for sharing on a phone.
  */
+/** The city the flyer is for: ?city=Kent, OH in the link, else the first city that is open. */
+interface FlyerPlace {
+  /** "Akron" */
+  name: string;
+  /** "Akron, OH" */
+  label: string;
+}
+
+function useFlyerPlace(): FlyerPlace {
+  const { cities } = useCities();
+  const open = cities.filter((city) => city.is_active).map((city) => city.label);
+  let asked: string | null = null;
+  if (typeof window !== "undefined") {
+    try {
+      asked = new URLSearchParams(window.location.search).get("city");
+    } catch {
+      asked = null;
+    }
+  }
+  const label = (asked && open.includes(asked) ? asked : open[0]) ?? "your city";
+  return { label, name: label.split(",")[0] };
+}
+
 export function FlyerPage() {
+  const place = useFlyerPlace();
   const [saving, setSaving] = useState(false);
 
   async function saveImage() {
     setSaving(true);
     try {
-      const canvas = drawFlyer();
+      const canvas = drawFlyer(place);
       const link = document.createElement("a");
       link.download = "fixit-flyer.png";
       link.href = canvas.toDataURL("image/png");
@@ -453,7 +478,7 @@ export function FlyerPage() {
           <div>
             <FixItMark dark />
             <p className="mt-2.5 font-display text-[25px] font-semibold leading-[1.15]">
-              Akron home repairs,
+              {place.name} home repairs,
               <br />
               <span className="text-accent">judged on the job, not the ad.</span>
             </p>
@@ -463,7 +488,7 @@ export function FlyerPage() {
           </div>
         </header>
         <div className="flex flex-wrap gap-2 bg-[#0A2244] px-7 py-2.5">
-          <Pill tone="dark">Akron, OH &amp; nearby towns</Pill>
+          <Pill tone="dark">{place.label} &amp; nearby towns</Pill>
           <Pill tone="dark">Free to ask &amp; compare</Pill>
           <Pill tone="dark">Emergency plumbing, electrical &amp; HVAC</Pill>
           <span className="ml-auto self-center font-mono text-[12px] font-semibold text-white">{SITE}</span>
@@ -554,7 +579,7 @@ export function FlyerPage() {
           </div>
           <div className="flex-none text-right">
             <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#5A6B80]">Serving</p>
-            <p className="text-[12px] font-semibold text-secondary">Akron, OH</p>
+            <p className="text-[12px] font-semibold text-secondary">{place.label}</p>
           </div>
         </footer>
         <p className="bg-white px-7 pb-3 text-[11px] leading-[1.45] text-[#5A6B80]">

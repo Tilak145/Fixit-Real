@@ -8,6 +8,7 @@ import { Check, Clock, ShieldCheck, Users } from "lucide-react";
 import { FixItLogo } from "@/components/fixit/logo";
 import { useAuth } from "@/lib/auth-context";
 import { EmailCodeForm } from "@/features/auth/pages";
+import { useCities } from "@/components/fixit/city-select";
 
 const inputClass =
   "h-11 w-full rounded-md border border-input bg-input px-3 text-[15px] outline-none ring-ring focus:ring-2";
@@ -124,6 +125,9 @@ export function ProviderSignUpForm({
   compact = false,
   onJoined,
 }: { compact?: boolean; onJoined?: () => void } = {}) {
+  // The first open city, so the page does not name a place that may not be the visitor's.
+  const { cities } = useCities();
+  const place = cities.find((city) => city.is_active)?.label.split(",")[0] ?? "your area";
   const { signUp, status, user } = useAuth();
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -274,7 +278,7 @@ export function ProviderSignUpForm({
         <div className="pt-4 md:pt-6 lg:pt-10">
           <span className="inline-flex items-center gap-2 rounded-full bg-[#E9F1FB] px-3 py-1 text-[12.5px] font-bold text-primary">
             <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            For local professionals in Akron
+            For local professionals in {place}
           </span>
           <h1 className="mt-4 font-display text-[34px] font-semibold leading-[1.15] text-secondary">
             Your next few jobs,
