@@ -33,7 +33,7 @@ layout:
   contentMaxWidth: 1280px
 themes:
   light:
-    background: '#FFFFFF'
+    background: '#EAF3FB'
     foreground: '#1A2333'
     card: '#FFFFFF'
     card-foreground: '#1A2333'
@@ -74,7 +74,7 @@ themes:
 
 ## Brand
 FixIt is a friendly, trustworthy local home-services marketplace. The look is clean
-and confident: crisp white cards on a clean white ground, a strong service blue
+and confident: crisp white cards on a fresh light sky-blue ground, a strong service blue
 (#1565C0) for primary actions and links, and a warm orange (#F57C00) reserved for
 the single most important call to action on each screen (hero search, Continue,
 Select Plan). Deep navy (#0D2C54) is the provider-app chrome color.
