@@ -79,7 +79,7 @@ function CityPicker({ city }: { city?: string | null }) {
         onChange={(event) => {
           if (event.target.value) choose(event.target.value);
         }}
-        className="h-9 appearance-none rounded-md border border-border bg-card pl-9 pr-8 text-sm font-semibold text-foreground/80 outline-none ring-ring hover:border-primary focus:ring-2"
+        className="h-9 w-[190px] appearance-none truncate rounded-md border border-border bg-card pl-9 pr-8 text-sm font-semibold text-foreground/80 outline-none ring-ring hover:border-primary focus:ring-2"
       >
         {active.map((label) => (
           <option key={label} value={label}>

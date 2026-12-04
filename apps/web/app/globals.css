@@ -2,6 +2,10 @@
 @tailwind components;
 @tailwind utilities;
 
+/* The "input" colour is also the field background, so a border in that colour
+   is invisible on a white card. Fields get the normal border colour instead. */
+.border-input { border-color: hsl(var(--border)); }
+
 /* DESIGN.md owns theme tokens through the shared design compiler. */
 @layer base {
   * { @apply border-border; }
