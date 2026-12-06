@@ -662,6 +662,10 @@ export function ProviderDashboard() {
   const [threadLead, setThreadLead] = useState<Lead | null>(null);
   const [query, setQuery] = useState("");
   const [logoMessage, setLogoMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  // The "About your business" text being typed on the Profile screen. Null means
+  // untouched, so the saved description shows until the pro starts to edit it.
+  const [aboutDraft, setAboutDraft] = useState<string | null>(null);
+  const [aboutMessage, setAboutMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [workMessage, setWorkMessage] = useState<string | null>(null);
 
   const provider = useQuery({
@@ -911,6 +915,24 @@ export function ProviderDashboard() {
     },
     onError: (e) =>
       setLogoMessage({ kind: "error", text: e instanceof Error ? e.message : "The logo upload failed." }),
+  });
+
+  const saveAbout = useMutation({
+    mutationFn: async (text: string) => {
+      const supabase = requireSupabase();
+      const { error } = await supabase
+        .from("providers")
+        .update({ description: text.trim() || null })
+        .eq("id", provider.data!.id);
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: async () => {
+      setAboutMessage({ kind: "ok", text: "Saved. Customers see this on your profile." });
+      setAboutDraft(null);
+      await queryClient.invalidateQueries({ queryKey: ["my-provider"] });
+    },
+    onError: (e) =>
+      setAboutMessage({ kind: "error", text: e instanceof Error ? e.message : "Your description could not be saved." }),
   });
 
   const priceByPlan = useMemo(() => {
@@ -2108,7 +2130,7 @@ export function ProviderDashboard() {
                           </ul>
                         )}
                         <button
-                          onClick={() => router.push("/pro/onboarding")}
+                          onClick={() => setSection("profile")}
                           className="mt-4 h-10 w-full rounded-xl border border-border text-[13px] font-bold text-foreground/80 transition hover:border-primary hover:text-primary"
                         >
                           {todo.length === 0 ? "Update profile" : "Finish my profile"}
@@ -2654,12 +2676,48 @@ export function ProviderDashboard() {
                       </div>
                     ))}
                   </dl>
-                  {pro.description && (
-                    <p className="mt-4 border-t border-border pt-4 text-[13px] leading-relaxed text-muted-foreground">
-                      {pro.description}
-                    </p>
-                  )}
                 </Panel>
+                <div className="mt-5">
+                  <Panel title="About your business">
+                    <label htmlFor="dashboard-about" className="text-[12.5px] text-muted-foreground">
+                      A few sentences customers read on your profile: what you do, how long you have done it, and
+                      what makes you different.
+                    </label>
+                    <textarea
+                      id="dashboard-about"
+                      rows={5}
+                      maxLength={800}
+                      value={aboutDraft ?? pro.description ?? ""}
+                      onChange={(event) => {
+                        setAboutMessage(null);
+                        setAboutDraft(event.target.value);
+                      }}
+                      placeholder="For example: Family-owned plumbing company serving Akron since 2012. Licensed and insured."
+                      className="mt-2 w-full rounded-md border border-input bg-input px-3 py-2.5 text-[13.5px] outline-none ring-ring focus:ring-2"
+                    />
+                    <div className="mt-3 flex flex-wrap items-center gap-3">
+                      <button
+                        type="button"
+                        disabled={aboutDraft === null || saveAbout.isPending}
+                        onClick={() => saveAbout.mutate(aboutDraft ?? "")}
+                        className="h-10 rounded-lg bg-primary px-5 text-[13px] font-bold text-white transition hover:bg-primary/90 disabled:opacity-50"
+                      >
+                        {saveAbout.isPending ? "Saving…" : "Save description"}
+                      </button>
+                      <span className="text-[11.5px] text-muted-foreground">
+                        {(aboutDraft ?? pro.description ?? "").length}/800
+                      </span>
+                      {aboutMessage ? (
+                        <span
+                          role="status"
+                          className={`text-[12.5px] ${aboutMessage.kind === "ok" ? "text-[#2E9E4F]" : "text-[#D93025]"}`}
+                        >
+                          {aboutMessage.text}
+                        </span>
+                      ) : null}
+                    </div>
+                  </Panel>
+                </div>
               </div>
               <div className="flex min-w-[300px] flex-1 flex-col gap-5">
                 <Panel title="Business logo">
