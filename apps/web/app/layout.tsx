@@ -26,6 +26,10 @@ export const metadata: Metadata = {
   title: "FixIt — Home Repair Pros in Akron, Ohio",
   description:
     "Compare prices from local plumbers, electricians, HVAC, roofers, cleaners and more in Akron and Cuyahoga Falls, Ohio. Free to request.",
+  // Every page names its own plain address as the main one, so a city-filtered
+  // copy such as /?city=Kent, OH is not counted by Google as a separate page.
+  metadataBase: new URL("https://www.fixitls.com"),
+  alternates: { canonical: "./" },
 };
 
 export default function RootLayout({
