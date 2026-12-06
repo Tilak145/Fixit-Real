@@ -272,6 +272,48 @@ function StatCard({
   );
 }
 
+/** A compact headline number for the top of the home screen. */
+function Kpi({
+  icon: Icon,
+  tone,
+  label,
+  value,
+  sub,
+  onClick,
+}: {
+  icon: typeof LayoutDashboard;
+  tone: "blue" | "green" | "amber" | "violet";
+  label: string;
+  value: string;
+  sub: string;
+  onClick?: () => void;
+}) {
+  const tones: Record<typeof tone, string> = {
+    blue: "bg-[#E9F1FB] text-[#1565C0]",
+    green: "bg-[#E6F4EA] text-[#2E9E4F]",
+    amber: "bg-[#FDF3D7] text-[#B8860B]",
+    violet: "bg-[#EFEAFB] text-[#6D4ACA]",
+  };
+  const Comp = onClick ? "button" : "div";
+  return (
+    <Comp
+      {...(onClick ? { onClick, type: "button" as const } : {})}
+      className={`min-w-0 rounded-2xl border border-border bg-card p-4 text-left shadow-sm transition ${
+        onClick ? "hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md" : ""
+      }`}
+    >
+      <span className="flex items-center justify-between gap-2">
+        <span className="truncate text-[10.5px] font-bold uppercase tracking-normal text-muted-foreground sm:text-[11.5px] sm:tracking-wide">{label}</span>
+        <span className={`flex h-8 w-8 flex-none items-center justify-center rounded-lg ${tones[tone]}`}>
+          <Icon className="h-[17px] w-[17px]" aria-hidden="true" />
+        </span>
+      </span>
+      <strong className="mt-2 block truncate font-display text-[28px] font-bold leading-none tabular-nums">{value}</strong>
+      <span className="mt-1.5 block truncate text-[12px] text-muted-foreground">{sub}</span>
+    </Comp>
+  );
+}
+
 /**
  * The customer's phone, email and service address for one job. The database
  * releases these to the professional who accepted the lead, so an appointment
@@ -1495,7 +1537,7 @@ export function ProviderDashboard() {
   return (
     <div className="flex min-h-screen bg-background">
       {/* Sidebar */}
-      <aside className="hidden w-[240px] flex-none flex-col bg-secondary lg:flex">
+      <aside className="sticky top-0 hidden h-screen w-[240px] flex-none flex-col self-start overflow-y-auto bg-secondary lg:flex">
         <div className="border-b border-white/10 p-5 text-center">
           <span className="mx-auto mb-2.5 flex h-[84px] w-[84px] items-center justify-center overflow-hidden rounded-full bg-card font-display text-2xl font-bold text-primary ring-4 ring-white/10">
             {pro.logo_url ? (
@@ -1737,13 +1779,13 @@ export function ProviderDashboard() {
           })()}
 
           {/* Mobile section picker: the sidebar is desktop-only. */}
-          <div className="mb-5 flex flex-wrap gap-2 lg:hidden">
+          <div className="-mx-7 mb-5 flex gap-2 overflow-x-auto px-7 pb-1 lg:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {nav.map(({ key, label }) => (
               <button
                 key={key}
                 onClick={() => setSection(key)}
-                className={`rounded-full px-3.5 py-2 text-[12.5px] font-bold ${
-                  section === key ? "bg-primary text-white" : "border border-border text-foreground/70"
+                className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-2 text-[12.5px] font-bold ${
+                  section === key ? "bg-primary text-white" : "border border-border bg-card text-foreground/70"
                 }`}
               >
                 {label}
@@ -1773,161 +1815,249 @@ export function ProviderDashboard() {
             </div>
           ) : null}
 
-          <SectionHeading title={SECTION_META[section].title} description={SECTION_META[section].description} />
+          {section !== "dashboard" && (
+            <SectionHeading title={SECTION_META[section].title} description={SECTION_META[section].description} />
+          )}
 
           {section === "dashboard" && (
             <>
-              {/* Start here: what needs this pro next, before any totals. */}
-              <div className="mb-6 rounded-2xl border border-border bg-muted/30 p-4">
-                <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                  <h2 className="font-display text-[15px] font-bold">Next up</h2>
-                  <span className="text-[12px] text-muted-foreground">
-                    {new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
-                  </span>
-                </div>
-                <div className="flex flex-wrap gap-3">
-                  <NextUpItem
-                    icon={CalendarClock}
-                    tone="violet"
-                    value={String(nextUp.today.length)}
-                    label={nextUp.today.length === 1 ? "visit today" : "visits today"}
-                    detail={
-                      nextUp.next
-                        ? `Next: ${formatWhen(nextUp.next.scheduled_for)} · ${nextUp.next.customer_name}`
-                        : "Nothing booked yet — new leads are below"
-                    }
-                    action="Schedule"
-                    onClick={() => setSection("jobs")}
-                  />
-                  <NextUpItem
-                    icon={Bell}
-                    tone="blue"
-                    value={String(stats.newLeads)}
-                    label={stats.newLeads === 1 ? "new lead" : "new leads"}
-                    detail={
-                      nextUp.emergencies.length > 0
-                        ? `${nextUp.emergencies.length} emergency ${nextUp.emergencies.length === 1 ? "request" : "requests"} waiting`
-                        : stats.newLeads > 0
-                          ? "Matching your services and area"
-                          : "All caught up right now"
-                    }
-                    action="Quote"
-                    onClick={() => {
-                      setTab("new");
-                      setSection("leads");
-                    }}
-                  />
-                  <NextUpItem
-                    icon={Receipt}
-                    tone="amber"
-                    value={String(nextUp.openQuotes.length)}
-                    label={nextUp.openQuotes.length === 1 ? "quote sent" : "quotes sent"}
-                    detail={
-                      nextUp.openQuotes.length > 0
-                        ? "Waiting on the homeowner to choose"
-                        : "No prices waiting on an answer"
-                    }
-                    action="View"
-                    onClick={() => setSection("jobs")}
-                  />
-                </div>
-              </div>
-
-              {/* Money: prices customers accepted and jobs completed. FixIt does
-                  not collect the customer's payment, so none of this is a payout. */}
-              <div className="mb-6 rounded-2xl border border-border bg-card p-4">
-                <h2 className="font-display text-[15px] font-bold">Your earnings</h2>
-                {earnings.data ? (
-                  <div className="mt-3 flex flex-wrap gap-4">
-                    <StatCard
-                      icon={Receipt}
-                      tone="green"
-                      value={formatCents(earnings.data.bookedThisMonthCents)}
-                      label="Booked this month"
-                      sub={`${earnings.data.bookedThisMonthCount} accepted ${earnings.data.bookedThisMonthCount === 1 ? "price" : "prices"}`}
-                    />
-                    <StatCard
-                      icon={CreditCard}
-                      tone="blue"
-                      value={formatCents(earnings.data.bookedAllTimeCents)}
-                      label="Booked all time"
-                      sub={`${earnings.data.bookedAllTimeCount} accepted ${earnings.data.bookedAllTimeCount === 1 ? "price" : "prices"}`}
-                    />
-                    <StatCard
-                      icon={Briefcase}
-                      tone="violet"
-                      value={formatCents(earnings.data.confirmedCents)}
-                      label="Completed & confirmed"
-                      sub={
-                        earnings.data.awaitingCount > 0
-                          ? `${formatCents(earnings.data.awaitingCents)} awaiting confirmation`
-                          : `${earnings.data.confirmedCount} confirmed ${earnings.data.confirmedCount === 1 ? "job" : "jobs"}`
+              {/* Welcome: one sentence about where to start today, and one button to start. */}
+              {(() => {
+                const hour = new Date().getHours();
+                const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+                const emergencyCount = nextUp.emergencies.length;
+                const focus =
+                  emergencyCount > 0
+                    ? {
+                        text: `${emergencyCount} emergency ${emergencyCount === 1 ? "request is" : "requests are"} waiting for a price.`,
+                        cta: "Answer now",
+                        go: () => {
+                          setTab("new");
+                          setSection("leads");
+                        },
                       }
-                    />
-                  </div>
-                ) : (
-                  <p className="mt-2 text-[13px] text-muted-foreground">
-                    {earnings.isError ? "Earnings could not be loaded right now." : "Loading…"}
-                  </p>
-                )}
-                <p className="mt-3 text-[12px] text-muted-foreground">
-                  These are prices customers accepted and jobs you reported. Customers pay you directly, so FixIt
-                  does not show money received.
-                </p>
-              </div>
+                    : stats.newLeads > 0
+                      ? {
+                          text: `${stats.newLeads} new ${stats.newLeads === 1 ? "lead matches" : "leads match"} your services and area.`,
+                          cta: "See new leads",
+                          go: () => {
+                            setTab("new");
+                            setSection("leads");
+                          },
+                        }
+                      : nextUp.today.length > 0
+                        ? {
+                            text: `You have ${nextUp.today.length} ${nextUp.today.length === 1 ? "visit" : "visits"} booked today.`,
+                            cta: "Open my schedule",
+                            go: () => setSection("jobs"),
+                          }
+                        : {
+                            text: "You are all caught up. New requests appear here the moment they match you.",
+                            cta: "View my schedule",
+                            go: () => setSection("jobs"),
+                          };
+                return (
+                  <section className="mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-secondary via-[#123F78] to-primary p-6 text-white shadow-md sm:p-8">
+                    <div className="flex flex-wrap items-end justify-between gap-6">
+                      <div className="min-w-0 max-w-[640px]">
+                        <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-white/70">
+                          {new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
+                        </p>
+                        <h1 className="mt-2 font-display text-[26px] font-bold leading-tight tracking-[-0.02em] sm:text-[32px]">
+                          {greeting}, {pro.business_name}
+                        </h1>
+                        <p className="mt-2 text-[15px] leading-relaxed text-white/85">{focus.text}</p>
+                        <div className="mt-5 flex flex-wrap items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={focus.go}
+                            className="inline-flex h-11 items-center gap-2 rounded-xl bg-accent px-5 text-[14px] font-bold text-accent-foreground shadow-sm transition hover:bg-accent/90"
+                          >
+                            {focus.cta}
+                            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setSection("messages")}
+                            className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 text-[14px] font-bold text-white transition hover:bg-white/20"
+                          >
+                            <MessagesSquare className="h-4 w-4" aria-hidden="true" />
+                            Messages
+                            {stats.booked > 0 ? (
+                              <span className="rounded-full bg-white/20 px-2 py-0.5 text-[11.5px]">{stats.booked}</span>
+                            ) : null}
+                          </button>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-2 text-[12px] font-bold">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5">
+                          <Crown className="h-3.5 w-3.5 text-[#F59A3D]" aria-hidden="true" />
+                          {PLAN_LABELS[pro.plan] ?? pro.plan}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5">
+                          <Star className="h-3.5 w-3.5 text-[#F5C26B]" aria-hidden="true" />
+                          {stats.reviewCount > 0 ? `${stats.rating.toFixed(1)} · ${stats.reviewCount} reviews` : "No reviews yet"}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5">
+                          <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                          {areas.data?.[0] ?? "Akron, OH"}
+                        </span>
+                      </div>
+                    </div>
+                  </section>
+                );
+              })()}
 
-              <div className="mb-6 flex flex-wrap gap-4">
-                <StatCard
+              {/* The four numbers that matter today. */}
+              <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <Kpi
                   icon={Bell}
                   tone="blue"
-                  value={String(stats.newLeads)}
                   label="New leads"
-                  sub={stats.newLeads > 0 ? "Waiting for you" : "All caught up"}
-                  onClick={() => setSection("leads")}
+                  value={String(stats.newLeads)}
+                  sub={stats.newLeads > 0 ? "Waiting for your price" : "All caught up"}
+                  onClick={() => {
+                    setTab("new");
+                    setSection("leads");
+                  }}
                 />
-                <StatCard
-                  icon={Briefcase}
+                <Kpi
+                  icon={CalendarClock}
                   tone="violet"
-                  value={String(stats.upcoming)}
-                  label="Upcoming visits"
-                  sub={`${stats.booked} job${stats.booked === 1 ? "" : "s"} accepted`}
+                  label="Visits today"
+                  value={String(nextUp.today.length)}
+                  sub={
+                    nextUp.next
+                      ? `Next: ${formatWhen(nextUp.next.scheduled_for)}`
+                      : "Nothing booked yet"
+                  }
                   onClick={() => setSection("jobs")}
                 />
-                <StatCard
-                  icon={Star}
+                <Kpi
+                  icon={Receipt}
                   tone="amber"
-                  value={stats.rating.toFixed(1)}
-                  label="Average rating"
-                  sub={`${stats.reviewCount} review${stats.reviewCount === 1 ? "" : "s"}`}
-                  onClick={() => setSection("reviews")}
+                  label="Quotes sent"
+                  value={String(nextUp.openQuotes.length)}
+                  sub={nextUp.openQuotes.length > 0 ? "Waiting on the homeowner" : "No open prices"}
+                  onClick={() => setSection("jobs")}
+                />
+                <Kpi
+                  icon={CreditCard}
+                  tone="green"
+                  label="This month"
+                  value={earnings.data ? formatCents(earnings.data.bookedThisMonthCents) : "—"}
+                  sub={
+                    earnings.data
+                      ? `Booked · ${earnings.data.bookedThisMonthCount} accepted`
+                      : earnings.isError
+                        ? "Could not load"
+                        : "Loading…"
+                  }
                 />
               </div>
 
-              <div className="mb-6 flex flex-wrap gap-4">
-                <div className="flex min-w-[280px] flex-1 items-center gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
-                  <span className="flex h-11 w-11 flex-none items-center justify-center rounded-xl bg-[#E9F1FB] text-[#1565C0]">
-                    <MessagesSquare className="h-5 w-5" aria-hidden="true" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">
-                      Conversations
-                    </span>
-                    <strong className="block font-display text-[24px] font-bold tabular-nums">{stats.booked}</strong>
-                    <span className="block text-[11.5px] text-muted-foreground">
-                      Homeowners you can message right now
-                    </span>
-                  </span>
-                  <button
-                    onClick={() => setSection("messages")}
-                    className="ml-auto flex-none rounded-lg border border-border px-3.5 py-2 text-[12.5px] font-bold text-foreground/70 hover:border-primary hover:text-primary"
+              <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+                {/* Left: the work. */}
+                <div className="flex min-w-0 flex-col gap-5">
+                  <Panel
+                    title="New leads"
+                    action={
+                      <button
+                        onClick={() => setSection("leads")}
+                        className="text-[13px] font-bold text-primary hover:underline"
+                      >
+                        View all leads →
+                      </button>
+                    }
                   >
-                    Open
-                  </button>
-                </div>
-              </div>
+                    {(leads.data ?? []).filter((l) => !l.claimed_by).length === 0 ? (
+                      <div className="py-8 text-center">
+                        <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#E9F1FB] text-primary">
+                          <Bell className="h-5 w-5" aria-hidden="true" />
+                        </span>
+                        <p className="text-[14px] font-bold">No new leads right now</p>
+                        <p className="mx-auto mt-1 max-w-[380px] text-[13px] text-muted-foreground">
+                          Requests that match your services and area show up here automatically, and we email you too.
+                        </p>
+                      </div>
+                    ) : (
+                      (leads.data ?? []).filter((l) => !l.claimed_by).slice(0, 4).map((l) => leadRow(l, { showAccept: true }))
+                    )}
+                  </Panel>
 
-              <div className="flex flex-wrap gap-5">
-                <div className="min-w-0 flex-[2] basis-[640px]">
+                  <Panel
+                    title="Upcoming appointments"
+                    action={
+                      <button
+                        onClick={() => setSection("jobs")}
+                        className="whitespace-nowrap text-[13px] font-bold text-primary hover:underline"
+                      >
+                        Schedule →
+                      </button>
+                    }
+                  >
+                    {upcoming.length === 0 ? (
+                      <p className="py-2 text-[13.5px] text-muted-foreground">
+                        Accept a lead and book the visit. It will show up here.
+                      </p>
+                    ) : (
+                      <ul className="divide-y divide-border">
+                        {upcoming.slice(0, 4).map((a) => (
+                          <li key={a.id} className="py-3 first:pt-0 last:pb-0">
+                            <strong className="block text-[14px]">{a.title}</strong>
+                            <span className="text-[12.5px] text-muted-foreground">
+                              {formatWhen(a.scheduled_for)} · {a.customer_name} · {a.city}
+                            </span>
+                            <ContactDetails
+                              label="Customer contact"
+                              phone={a.customer_phone}
+                              email={a.customer_email}
+                              address={a.customer_address}
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </Panel>
+
+                  <Panel
+                    title="Your lead record"
+                    action={<span className="text-[11.5px] text-muted-foreground">Counted from your own leads</span>}
+                  >
+                    <p className="mb-4 text-[13px] text-muted-foreground">{formatFunnel(funnel)}</p>
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                      {(
+                        [
+                          ["Reached you", funnel.matched],
+                          ["You priced", funnel.quoted],
+                          ["Chose you", funnel.won],
+                          ["Completed", funnel.completed],
+                        ] as const
+                      ).map(([label, value]) => (
+                        <div key={label} className="rounded-xl border border-border bg-muted/30 p-3.5">
+                          <span className="block font-display text-[26px] font-bold leading-none tabular-nums text-foreground">
+                            {value}
+                          </span>
+                          <span className="mt-1 block text-[11.5px] font-semibold text-muted-foreground">{label}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="mt-4 flex flex-wrap gap-5 text-[12px] text-muted-foreground">
+                      <span>
+                        Quote rate:{" "}
+                        <strong className="text-foreground">
+                          {funnel.quoteRatePct == null ? "—" : funnel.quoteRatePct + "%"}
+                        </strong>
+                      </span>
+                      <span>
+                        Win rate:{" "}
+                        <strong className="text-foreground">
+                          {funnel.winRatePct == null ? "—" : funnel.winRatePct + "%"}
+                        </strong>
+                      </span>
+                    </div>
+                  </Panel>
+
                   <Panel
                     title="Your availability"
                     action={
@@ -1935,141 +2065,126 @@ export function ProviderDashboard() {
                         onClick={() => setSection("availability")}
                         className="text-[13px] font-bold text-primary hover:underline"
                       >
-                        Edit hours &rarr;
+                        Edit hours →
                       </button>
                     }
                   >
                     <AvailabilityCalendar compact />
                   </Panel>
-                  <div className="h-5" />
-                  <Panel
-                    title="New Leads"
-                    action={
-                      <button
-                        onClick={() => setSection("leads")}
-                        className="text-[13px] font-bold text-primary hover:underline"
+                </div>
+
+                {/* Right: the business. */}
+                <div className="flex min-w-0 flex-col gap-5">
+                  {(() => {
+                    const checklist = [
+                      { key: "logo", label: "Add your logo or photo", done: Boolean(pro.logo_url) },
+                      { key: "about", label: "Write a short description", done: Boolean(pro.description && pro.description.trim().length > 0) },
+                      { key: "services", label: "Choose your services", done: (services.data ?? []).length > 0 },
+                      { key: "areas", label: "Set your service area", done: (areas.data ?? []).length > 0 },
+                    ];
+                    const doneCount = checklist.filter((item) => item.done).length;
+                    const percent = Math.round((doneCount / checklist.length) * 100);
+                    const todo = checklist.filter((item) => !item.done);
+                    return (
+                      <Panel
+                        title="Profile strength"
+                        action={<span className="text-[13px] font-bold text-primary">{percent}%</span>}
                       >
-                        View All Leads →
-                      </button>
-                    }
-                  >
-                    {(leads.data ?? []).filter((l) => !l.claimed_by).length === 0 ? (
-                      <p className="py-8 text-center text-sm text-muted-foreground">
-                        No new leads right now. Requests matching your services and area appear here automatically.
-                      </p>
-                    ) : (
-                      (leads.data ?? []).filter((l) => !l.claimed_by).slice(0, 4).map((l) => leadRow(l, { showAccept: true }))
-                    )}
-                  </Panel>
-
-                  <div className="mt-5">
-                    <Panel
-                      title="Your lead record"
-                      action={
-                        <span className="text-[11.5px] text-muted-foreground">
-                          Counted from your own leads
-                        </span>
-                      }
-                    >
-                      <p className="mb-4 text-[13px] text-muted-foreground">{formatFunnel(funnel)}</p>
-                      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                        {(
-                          [
-                            ["Reached you", funnel.matched],
-                            ["You priced", funnel.quoted],
-                            ["Chose you", funnel.won],
-                            ["Completed", funnel.completed],
-                          ] as const
-                        ).map(([label, value]) => (
-                          <div key={label} className="rounded-lg border border-border bg-muted/30 p-3.5">
-                            <span className="block font-display text-[26px] font-bold leading-none tabular-nums text-foreground">
-                              {value}
-                            </span>
-                            <span className="mt-1 block text-[11.5px] font-semibold text-muted-foreground">
-                              {label}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                      <div className="mt-4 flex flex-wrap gap-5 text-[12px] text-muted-foreground">
-                        <span>
-                          Quote rate:{" "}
-                          <strong className="text-foreground">
-                            {funnel.quoteRatePct == null ? "—" : funnel.quoteRatePct + "%"}
-                          </strong>
-                        </span>
-                        <span>
-                          Win rate:{" "}
-                          <strong className="text-foreground">
-                            {funnel.winRatePct == null ? "—" : funnel.winRatePct + "%"}
-                          </strong>
-                        </span>
-                      </div>
-                    </Panel>
-                  </div>
-
-                  <div className="mt-5 flex flex-wrap gap-5">
-                    <div className="min-w-[300px] flex-1">
-                      <Panel title="Upcoming Appointments">
-                        {upcoming.length === 0 ? (
-                          <p className="text-sm text-muted-foreground">
-                            Accept a lead and schedule the visit; it will show up here.
+                        <div className="h-2 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="Profile strength">
+                          <div className="h-full rounded-full bg-gradient-to-r from-primary to-[#2E9E4F]" style={{ width: `${percent}%` }} />
+                        </div>
+                        {todo.length === 0 ? (
+                          <p className="mt-3 flex items-center gap-2 text-[13px] font-semibold text-[#2E9E4F]">
+                            <Check className="h-4 w-4" aria-hidden="true" /> Your profile is complete. Customers see all of it.
                           </p>
                         ) : (
-                          <ul className="space-y-3">
-                            {upcoming.slice(0, 4).map((a) => (
-                              <li key={a.id}>
-                                <strong className="block text-[13.5px]">{a.title}</strong>
-                                <span className="text-[12.5px] text-muted-foreground">
-                                  {formatWhen(a.scheduled_for)} · {a.customer_name} · {a.city}
-                                </span>
-                                <ContactDetails
-                                  label="Customer contact"
-                                  phone={a.customer_phone}
-                                  email={a.customer_email}
-                                  address={a.customer_address}
-                                />
+                          <ul className="mt-3 space-y-2">
+                            {todo.map((item) => (
+                              <li key={item.key} className="flex items-center gap-2 text-[13px] text-foreground/80">
+                                <span className="h-4 w-4 flex-none rounded-full border-2 border-border" aria-hidden="true" />
+                                {item.label}
                               </li>
                             ))}
                           </ul>
                         )}
+                        <button
+                          onClick={() => router.push("/pro/onboarding")}
+                          className="mt-4 h-10 w-full rounded-xl border border-border text-[13px] font-bold text-foreground/80 transition hover:border-primary hover:text-primary"
+                        >
+                          {todo.length === 0 ? "Update profile" : "Finish my profile"}
+                        </button>
                       </Panel>
-                    </div>
-                    <div className="min-w-[300px] flex-1">
-                      <Panel title="Recent Reviews">
-                        {(reviews.data ?? []).length === 0 ? (
-                          <p className="text-sm text-muted-foreground">
-                            No reviews yet. Reviews from customers you serve will appear here.
-                          </p>
-                        ) : (
-                          (reviews.data ?? []).slice(0, 3).map((r) => (
-                            <div key={r.id} className="mb-4 last:mb-0">
-                              <strong className="text-[13.5px]">{r.author_name}</strong>{" "}
-                              <span className="text-xs tracking-wider text-[#F5A623]">{"★".repeat(r.rating)}</span>
-                              <p className="mt-0.5 text-[12.5px] text-muted-foreground">{r.comment}</p>
-                            </div>
-                          ))
-                        )}
-                      </Panel>
-                    </div>
-                  </div>
-                </div>
+                    );
+                  })()}
 
-                <div className="flex min-w-[320px] flex-1 flex-col gap-5">
-                  <Panel title="Active Service Areas">
-                    <div className="flex flex-wrap gap-1.5">
-                      {(areas.data ?? []).map((c) => (
-                        <span key={c} className="rounded-full bg-[#E9F1FB] px-3 py-1.5 text-[11.5px] font-bold text-primary">
-                          {c}
-                        </span>
-                      ))}
-                      {(areas.data ?? []).length === 0 && (
-                        <span className="text-sm text-muted-foreground">No service areas set yet.</span>
-                      )}
-                    </div>
+                  <Panel title="Your earnings">
+                    {earnings.data ? (
+                      <dl className="space-y-3 text-[13px]">
+                        <div className="flex items-baseline justify-between gap-3">
+                          <dt className="text-muted-foreground">Booked this month</dt>
+                          <dd className="font-display text-[18px] font-bold tabular-nums">{formatCents(earnings.data.bookedThisMonthCents)}</dd>
+                        </div>
+                        <div className="flex items-baseline justify-between gap-3">
+                          <dt className="text-muted-foreground">Booked all time</dt>
+                          <dd className="font-display text-[18px] font-bold tabular-nums">{formatCents(earnings.data.bookedAllTimeCents)}</dd>
+                        </div>
+                        <div className="flex items-baseline justify-between gap-3">
+                          <dt className="text-muted-foreground">Completed &amp; confirmed</dt>
+                          <dd className="font-display text-[18px] font-bold tabular-nums">{formatCents(earnings.data.confirmedCents)}</dd>
+                        </div>
+                        {earnings.data.awaitingCount > 0 ? (
+                          <p className="text-[12px] text-muted-foreground">
+                            {formatCents(earnings.data.awaitingCents)} awaiting confirmation
+                          </p>
+                        ) : null}
+                      </dl>
+                    ) : (
+                      <p className="text-[13px] text-muted-foreground">
+                        {earnings.isError ? "Earnings could not be loaded right now." : "Loading…"}
+                      </p>
+                    )}
+                    <p className="mt-3 text-[11.5px] leading-relaxed text-muted-foreground">
+                      Prices customers accepted and jobs you reported. Customers pay you directly, so FixIt does not
+                      show money received.
+                    </p>
                   </Panel>
 
-                  <Panel title="Subscribed Services">
+                  <Panel
+                    title="Reviews"
+                    action={
+                      <button
+                        onClick={() => setSection("reviews")}
+                        className="text-[13px] font-bold text-primary hover:underline"
+                      >
+                        All reviews →
+                      </button>
+                    }
+                  >
+                    <div className="mb-3 flex items-center gap-3">
+                      <span className="font-display text-[30px] font-bold leading-none tabular-nums">{stats.rating.toFixed(1)}</span>
+                      <span>
+                        <span className="block text-[14px] tracking-wider text-[#F5A623]">{"★".repeat(Math.round(stats.rating)) || "☆"}</span>
+                        <span className="block text-[12px] text-muted-foreground">
+                          {stats.reviewCount} review{stats.reviewCount === 1 ? "" : "s"}
+                        </span>
+                      </span>
+                    </div>
+                    {(reviews.data ?? []).length === 0 ? (
+                      <p className="text-[13px] text-muted-foreground">
+                        No reviews yet. Reviews from customers you serve will appear here.
+                      </p>
+                    ) : (
+                      (reviews.data ?? []).slice(0, 2).map((r) => (
+                        <div key={r.id} className="mb-3 border-t border-border pt-3 first:border-0 first:pt-0 last:mb-0">
+                          <strong className="text-[13px]">{r.author_name}</strong>{" "}
+                          <span className="text-xs tracking-wider text-[#F5A623]">{"★".repeat(r.rating)}</span>
+                          <p className="mt-0.5 text-[12.5px] text-muted-foreground">{r.comment}</p>
+                        </div>
+                      ))
+                    )}
+                  </Panel>
+
+                  <Panel title="Services &amp; areas">
                     <div className="flex flex-wrap gap-1.5">
                       {(services.data ?? []).map((slug) => (
                         <span key={slug} className="rounded-full bg-muted px-3 py-1.5 text-[11.5px] font-bold text-foreground/70">
@@ -2077,27 +2192,36 @@ export function ProviderDashboard() {
                         </span>
                       ))}
                       {(services.data ?? []).length === 0 && (
-                        <span className="text-sm text-muted-foreground">No services selected yet.</span>
+                        <span className="text-[13px] text-muted-foreground">No services selected yet.</span>
+                      )}
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-1.5 border-t border-border pt-3">
+                      {(areas.data ?? []).map((c) => (
+                        <span key={c} className="rounded-full bg-[#E9F1FB] px-3 py-1.5 text-[11.5px] font-bold text-primary">
+                          {c}
+                        </span>
+                      ))}
+                      {(areas.data ?? []).length === 0 && (
+                        <span className="text-[13px] text-muted-foreground">No service areas set yet.</span>
                       )}
                     </div>
                   </Panel>
 
-                  <Panel title="Quick Actions">
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <button
-                        onClick={() => router.push("/pro/onboarding")}
-                        className="flex h-[46px] items-center justify-center gap-2 rounded-lg bg-primary text-[13px] font-bold text-white"
-                      >
-                        ⚙ Update Profile
-                      </button>
-                      <button
-                        onClick={() => setSection("plan")}
-                        className="flex h-[46px] items-center justify-center gap-2 rounded-lg bg-[#2E9E4F] text-[13px] font-bold text-white"
-                      >
-                        ▦ Upgrade Plan
-                      </button>
-                    </div>
-                  </Panel>
+                  <section className="rounded-2xl bg-secondary p-5 text-white shadow-sm">
+                    <span className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wide text-[#F59A3D]">
+                      <Crown className="h-3.5 w-3.5" aria-hidden="true" /> Your plan
+                    </span>
+                    <strong className="mt-1.5 block font-display text-[18px]">{PLAN_LABELS[pro.plan] ?? pro.plan}</strong>
+                    <p className="mt-1 text-[12.5px] leading-relaxed text-white/75">
+                      See jobs first, rank higher and cover more cities on a bigger plan.
+                    </p>
+                    <button
+                      onClick={() => setSection("plan")}
+                      className="mt-4 h-10 w-full rounded-xl bg-accent text-[13px] font-bold text-accent-foreground transition hover:bg-accent/90"
+                    >
+                      Manage &amp; upgrade
+                    </button>
+                  </section>
                 </div>
               </div>
             </>
