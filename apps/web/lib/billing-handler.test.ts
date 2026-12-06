@@ -128,6 +128,14 @@ function world(overrides: Partial<Env> = {}) {
       const sub = subscriptions[path.slice("subscriptions/".length)];
       return sub ? json(sub) : json({ error: { message: "No such subscription" } }, 404);
     }
+    if (method === "POST" && path.startsWith("subscriptions/")) {
+      // Switching plans: the subscription keeps its item and takes the new price.
+      const sub = subscriptions[path.slice("subscriptions/".length)];
+      if (!sub) return json({ error: { message: "No such subscription" } }, 404);
+      const price = prices.find((candidate) => candidate.id === form.get("items[0][price]"));
+      if (price) sub.items = { data: [{ id: form.get("items[0][id]"), price: { id: price.id, lookup_key: price.lookup_key } }] };
+      return json(sub);
+    }
     return json({ error: { message: `unhandled ${method} ${path}` } }, 500);
   }) as typeof fetch;
 
@@ -424,6 +432,55 @@ test("a second plan cannot be bought on top of a live one, but can after cancell
   assert.equal((await post(w, "checkout", { priceId: ids.business })).status, 200);
 });
 
+test("someone with a plan can switch to another one, and the plan on their account follows", async () => {
+  const w = world();
+  const ids = await planPriceIds(w);
+  w.rows.set("sub_1", {
+    stripe_subscription_id: "sub_1", stripe_customer_id: "cus_1", user_id: "user-1", livemode: false,
+    status: "trialing", plan_key: "starter", price_id: "p", cancel_at_period_end: false, current_period_end: null, trial_end: null,
+  });
+  w.subscriptions.sub_1 = liveSubscription("trialing", "starter");
+  const response = await post(w, "change-plan", { priceId: ids.professional });
+  assert.equal(response.status, 200);
+  assert.deepEqual((await w.data(response)).data, { changed: true, plan: "professional" });
+  const update = w.stripeCalls("subscriptions/sub_1")[0];
+  assert.equal(update.form.get("items[0][id]"), "si_1", "the same subscription item takes the new price");
+  assert.equal(update.form.get("items[0][price]"), ids.professional);
+  assert.equal(update.form.get("proration_behavior"), "create_prorations");
+  assert.equal(w.stripeCalls("checkout/sessions").length, 0, "no second checkout is started");
+  assert.deepEqual(w.planWrites.at(-1), ["user-1", "professional"]);
+  assert.equal(w.rows.get("sub_1")?.plan_key, "professional");
+});
+
+test("switching plans refuses the plan already held, an unknown plan and someone with no plan", async () => {
+  const w = world();
+  const ids = await planPriceIds(w);
+  // No plan yet: nothing to switch.
+  const none = await post(w, "change-plan", { priceId: ids.business });
+  assert.equal(none.status, 404);
+  assert.equal((await w.data(none)).error?.code, "no_subscription");
+
+  w.rows.set("sub_1", {
+    stripe_subscription_id: "sub_1", stripe_customer_id: "cus_1", user_id: "user-1", livemode: false,
+    status: "active", plan_key: "starter", price_id: "p", cancel_at_period_end: false, current_period_end: null, trial_end: null,
+  });
+  w.subscriptions.sub_1 = liveSubscription("active", "starter");
+  const same = await post(w, "change-plan", { priceId: ids.starter });
+  assert.equal(same.status, 409);
+  assert.equal((await w.data(same)).error?.code, "same_plan");
+  const unknown = await post(w, "change-plan", { priceId: "price_not_ours" });
+  assert.equal(unknown.status, 400);
+  assert.equal(w.stripeCalls("subscriptions/sub_1").length, 0, "Stripe was never asked to change anything");
+
+  // Someone else's plan is never touched, and a signed-out caller is turned away.
+  assert.equal((await w.call("change-plan", { method: "POST", body: JSON.stringify({ priceId: ids.business }) })).status, 401);
+  const other = await w.call("change-plan", {
+    method: "POST", token: "token-2", body: JSON.stringify({ priceId: ids.business }),
+    headers: { "content-type": "application/json" },
+  });
+  assert.equal(other.status, 404);
+});
+
 test("a test-mode subscription does not count in live mode", async () => {
   const w = world({ stripeKey: "sk_live_fake" });
   assert.equal(isLiveKey("sk_live_fake"), true);
@@ -502,7 +559,7 @@ function liveSubscription(status: string, plan = "professional", extra: { [key: 
     id: "sub_1", customer: "cus_1", status, cancel_at_period_end: false,
     metadata: { supabase_user_id: "user-1" },
     current_period_end: Math.floor(NOW / 1000) + 30 * 86400,
-    items: { data: [{ price: { id: "price_x", lookup_key: `fixit_${plan}_monthly` } }] },
+    items: { data: [{ id: "si_1", price: { id: "price_x", lookup_key: `fixit_${plan}_monthly` } }] },
     ...extra,
   };
 }

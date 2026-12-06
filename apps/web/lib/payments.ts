@@ -90,6 +90,14 @@ export function createCheckout(input: {
   });
 }
 
+/** Moves someone who already has a plan onto another one. */
+export function changePlan(priceId: string): Promise<{ changed: boolean; plan: string }> {
+  return paymentRequest("change-plan", {
+    method: "POST",
+    body: JSON.stringify({ priceId }),
+  });
+}
+
 export async function createCustomerPortal(input: {
   returnPath?: string;
 } = {}): Promise<{ url: string }> {

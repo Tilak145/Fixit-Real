@@ -45,7 +45,7 @@ import { getSupabase, requireSupabase } from "@/lib/supabase";
 import { withPrivate } from "@/lib/provider-private";
 import { currentPrice } from "@/lib/payments-price";
 import { getMyPaymentState, listPaymentProducts, type MyPaymentState } from "@/lib/payments";
-import { BillingPortalButton, CheckoutButton } from "@/components/payments";
+import { BillingPortalButton, ChangePlanButton, CheckoutButton } from "@/components/payments";
 import { MessageThread } from "@/components/fixit/thread";
 import { JobDetails } from "@/components/fixit/job-details";
 import { PLANS, PLAN_LABELS, planByKey } from "@/features/plans";
@@ -1758,6 +1758,11 @@ export function ProviderDashboard() {
               Thanks! Your payment was received. If your plan below has not changed yet, give it a few seconds.
             </p>
           )}
+          {search.get("changed") && (
+            <p className="mb-5 rounded-md bg-[#E6F4EA] px-4 py-3 text-sm font-semibold text-[#2E9E4F]">
+              Your plan has been changed. It can take a few seconds to show below.
+            </p>
+          )}
           {actionError && (
             <p role="alert" className="mb-5 rounded-md bg-[#FDECEA] px-4 py-3 text-sm text-[#D93025]">
               {actionError}
@@ -2852,7 +2857,8 @@ export function ProviderDashboard() {
                 ) : (paymentState.data as MyPaymentState | undefined)?.subscriptions?.length ? (
                   <div className="space-y-3">
                     <p className="text-sm text-muted-foreground">
-                      You have an active billing relationship. Change or cancel it in the customer portal.
+                      You have an active plan. Pick another plan below to switch, or use Manage Plan to update your card
+                      or cancel.
                     </p>
                     <BillingPortalButton
                       returnPath="/pro/dashboard"
@@ -2923,6 +2929,15 @@ export function ProviderDashboard() {
                         <span className="block rounded-md bg-[#FFF7EC] px-3 py-2.5 text-center text-[12px] font-bold text-[#B35C00]">
                           Free — no billing
                         </span>
+                      ) : priceId && (paymentState.data as MyPaymentState | undefined)?.subscriptions?.length ? (
+                        <ChangePlanButton
+                          priceId={priceId}
+                          planName={PLAN_LABELS[plan] ?? plan}
+                          price={`$${info?.price ?? ""}`}
+                          className="h-[42px] w-full rounded-md bg-accent text-sm font-bold text-accent-foreground hover:bg-accent/90"
+                        >
+                          Switch to {PLAN_LABELS[plan]}
+                        </ChangePlanButton>
                       ) : priceId ? (
                         <CheckoutButton
                           priceId={priceId}
@@ -2930,7 +2945,8 @@ export function ProviderDashboard() {
                           cancelPath="/pro/dashboard"
                           className="h-[42px] w-full rounded-md bg-accent text-sm font-bold text-accent-foreground hover:bg-accent/90"
                         >
-                          Switch to {PLAN_LABELS[plan]}
+                          {pro.plan === "founding" ? "Choose " : "Switch to "}
+                          {PLAN_LABELS[plan]}
                         </CheckoutButton>
                       ) : (
                         <span className="block rounded-md bg-muted px-3 py-2 text-center text-[11px] text-muted-foreground">

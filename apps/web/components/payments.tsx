@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth-context";
 import {
+  changePlan,
   createCheckout,
   createCustomerPortal,
   getMyPaymentState,
@@ -44,6 +45,52 @@ export function CheckoutButton({
         }
       }}
     >{pending ? "Opening Stripe…" : children}</Button>
+    {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
+  </div>;
+}
+
+/**
+ * Switches someone who already has a plan to another one. Starting a second
+ * checkout is refused for them, and Stripe's own portal only offers cancelling,
+ * so this asks once and then changes the plan on the existing subscription.
+ */
+export function ChangePlanButton({
+  priceId,
+  planName,
+  price,
+  successPath = "/pro/dashboard?changed=1",
+  children = "Switch plan",
+  ...buttonProps
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  priceId: string;
+  planName: string;
+  price: string;
+  successPath?: string;
+}) {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  return <div className="grid gap-2">
+    <Button
+      {...buttonProps}
+      disabled={buttonProps.disabled || pending}
+      onClick={async (event) => {
+        buttonProps.onClick?.(event);
+        if (event.defaultPrevented) return;
+        const sure = window.confirm(
+          `Switch to ${planName} (${price} a month)?\n\nYour free time and any discount stay. If you are already paying, the difference for the days left this month is added to your next bill.`,
+        );
+        if (!sure) return;
+        setPending(true);
+        setError("");
+        try {
+          await changePlan(priceId);
+          window.location.assign(successPath);
+        } catch (reason) {
+          setError(reason instanceof Error ? reason.message : String(reason));
+          setPending(false);
+        }
+      }}
+    >{pending ? "Switching…" : children}</Button>
     {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
   </div>;
 }

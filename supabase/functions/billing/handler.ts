@@ -349,7 +349,7 @@ export function createHandler(deps: Deps): (request: Request) => Promise<Respons
     const livemode = isLiveKey(env.stripeKey);
     const existing = await store.subscriptionsFor(user.id, livemode);
     if (existing.some((row) => isLiveSubscription(row.status))) {
-      return fail(409, "already_subscribed", "You already have a plan. Use Manage Plan to change or cancel it.");
+      return fail(409, "already_subscribed", "You already have a plan. To change it, pick another plan on the Payments & Plan page.");
     }
 
     const base = siteBase(request.headers.get("origin"), env.appUrl);
@@ -381,6 +381,47 @@ export function createHandler(deps: Deps): (request: Request) => Promise<Respons
       idempotencyKey: key ? `fixit-checkout-${user.id}-${key}` : undefined,
     });
     return ok(sessionView(session));
+  }
+
+  /**
+   * Moves someone who already has a plan onto another one. Stripe's own portal
+   * only lets people cancel, and a second checkout is refused, so this is the one
+   * way to switch. The price on the existing subscription is replaced: a free
+   * period that is still running carries on, a discount stays, and what is owed
+   * for the days already used is worked out by Stripe and added to the next
+   * invoice. The plan on the pro's account follows from the subscription, read
+   * back from Stripe, exactly as it does after a payment.
+   */
+  async function changePlan(request: Request, user: User): Promise<Response> {
+    const env = deps.env();
+    const body = await readJson(request);
+    const priceId = typeof body.priceId === "string" ? body.priceId : "";
+    const chosen = (await ensurePlanPrices()).find((row) => row.price.id === priceId);
+    if (!chosen) return fail(400, "unknown_plan", "That plan is not available.");
+
+    const livemode = isLiveKey(env.stripeKey);
+    const rows = await store.subscriptionsFor(user.id, livemode);
+    const current = rows.find((row) => isLiveSubscription(row.status));
+    if (!current) return fail(404, "no_subscription", "You have no plan to change yet. Choose a plan to start one.");
+    if (current.plan_key === chosen.plan.key) return fail(409, "same_plan", "You are already on that plan.");
+
+    const subscription = await stripe<{ items?: { data?: Array<{ id: string }> } }>(
+      `subscriptions/${current.stripe_subscription_id}`,
+    );
+    const itemId = subscription.items?.data?.[0]?.id;
+    if (!itemId) return fail(502, "payments_unavailable", "Payments are temporarily unavailable. Please try again.");
+
+    await stripe(`subscriptions/${current.stripe_subscription_id}`, {
+      method: "POST",
+      params: {
+        items: [{ id: itemId, price: chosen.price.id }],
+        proration_behavior: "create_prorations",
+        metadata: { supabase_user_id: user.id, fixit_plan: chosen.plan.key },
+      },
+      idempotencyKey: `fixit-change-${current.stripe_subscription_id}-${chosen.price.id}-${Math.floor(now() / 60_000)}`,
+    });
+    await syncSubscription(current.stripe_subscription_id, livemode, user.id);
+    return ok({ changed: true, plan: chosen.plan.key });
   }
 
   async function portal(request: Request, user: User): Promise<Response> {
@@ -504,6 +545,7 @@ export function createHandler(deps: Deps): (request: Request) => Promise<Respons
       if (method === "GET" && route[0] === "me" && route.length === 1) return await me(user);
       if (method === "GET" && route[0] === "products" && route.length === 1) return await products();
       if (method === "POST" && route[0] === "checkout" && route.length === 1) return await checkout(request, user);
+      if (method === "POST" && route[0] === "change-plan" && route.length === 1) return await changePlan(request, user);
       if (method === "POST" && route[0] === "portal" && route.length === 1) return await portal(request, user);
       if (method === "GET" && route[0] === "checkouts" && route.length === 2) {
         return await checkoutResult(decodeURIComponent(route[1]), user);
