@@ -117,7 +117,7 @@ const SERVICE_COLORS: Record<string, string> = {
 };
 
 const PRO_BENEFITS = [
-  "First 100 pros: 1 month free, then 50% off for 2 months",
+  "First 100 pros: 2 months free, then 20% off your first paid month",
   "A flat monthly fee, never charged per lead",
   "See the job, location and budget before you quote",
 ];

@@ -290,8 +290,8 @@ export function createHandler(deps: Deps): (request: Request) => Promise<Respons
   }
 
   /**
-   * The Founding Pro half-price coupon, made on first use. If Stripe will not
-   * make it, checkout fails: charging full price after promising half would be
+   * The Founding Pro 20%-off coupon, made on first use. If Stripe will not make
+   * it, checkout fails: charging full price after promising a discount would be
    * worse than asking the pro to try again.
    */
   async function foundingCoupon(months: number): Promise<string> {
@@ -301,7 +301,7 @@ export function createHandler(deps: Deps): (request: Request) => Promise<Respons
         method: "POST",
         params: {
           id,
-          name: "Founding Pro half price",
+          name: "Founding Pro 20% off",
           percent_off: FOUNDING_PERCENT_OFF,
           duration: "repeating",
           duration_in_months: months,
@@ -359,7 +359,7 @@ export function createHandler(deps: Deps): (request: Request) => Promise<Respons
     const key = request.headers.get("idempotency-key");
     // A free month that is still running carries into the paid plan.
     const trialEnd = trialEndFor(provider?.trial_ends_at, now());
-    // Founding Pros: half price for six paid months, on their first plan only.
+    // Founding Pros: 20% off the first paid month, on their first plan only.
     const coupon = provider?.founding_trial_used && existing.length === 0
       ? await foundingCoupon(foundingCouponMonths(trialEnd, now()))
       : null;

@@ -2651,7 +2651,7 @@ export function ProviderDashboard() {
                       {trialMessage(state, info && info.price > 0 ? info.price : null)}
                     </p>
                     <p className="mt-1 text-[13px] font-bold">
-                      As a founding pro, your first plan is 50% off for 2 months. The discount shows at checkout.
+                      As a founding pro, your first plan is 20% off for the first paid month. The discount shows at checkout.
                     </p>
                   </div>
                 );
@@ -2687,7 +2687,7 @@ export function ProviderDashboard() {
 
               <div className="grid gap-5 sm:grid-cols-3">
                 {/* The free Founding Pro place is only shown to someone on it. A pro
-                    who has moved to a paid plan, or has had their free month, has no
+                    who has moved to a paid plan, or has had their free period, has no
                     use for a card that says "Free — no billing". */}
                 {PLAN_ORDER.filter((plan) => plan !== "founding" || pro.plan === "founding").map((plan) => {
                   const on = pro.plan === plan && !pro.billing_lapsed_at;
