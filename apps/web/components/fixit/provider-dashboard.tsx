@@ -32,6 +32,7 @@ import {
   Film,
   Filter,
   ArrowRight,
+  LogOut,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { leadsForBusiness } from "@/lib/business-leads";
@@ -351,7 +352,7 @@ function NextUpItem({
     <button
       type="button"
       onClick={onClick}
-      className="flex flex-1 basis-[240px] items-center gap-3.5 rounded-xl border border-border bg-card px-4 py-3.5 text-left transition hover:border-primary/40 hover:shadow-sm"
+      className="flex min-w-0 max-w-full flex-1 basis-[240px] items-center gap-3.5 rounded-xl border border-border bg-card px-4 py-3.5 text-left transition hover:border-primary/40 hover:shadow-sm"
     >
       <span className={`grid h-10 w-10 flex-none place-items-center rounded-lg ${iconTone}`}>
         <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
@@ -1554,12 +1555,12 @@ export function ProviderDashboard() {
 
       {/* Main */}
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-5 border-b border-border bg-card px-7 py-3.5">
-          <Link href="/" className="font-display text-xl font-bold text-secondary">
+        <div className="flex h-[68px] items-center gap-3 border-b border-border bg-card px-4 sm:px-6 lg:px-7">
+          <Link href="/" className="shrink-0 font-display text-xl font-bold text-secondary">
             Fix<span className="text-accent">It</span>
           </Link>
-          <div className="relative hidden max-w-[520px] flex-1 sm:block">
-            <Search className="absolute left-3.5 top-3.5 h-[18px] w-[18px] text-muted-foreground" aria-hidden="true" />
+          <div className="relative hidden min-w-[160px] max-w-[400px] flex-1 sm:block">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <input
               aria-label="Search your leads"
               value={query}
@@ -1570,8 +1571,8 @@ export function ProviderDashboard() {
                   setSection("leads");
                 }
               }}
-              placeholder="Search leads by city or job…"
-              className="h-11 w-full rounded-md border border-border bg-background pl-10 pr-3.5 text-[13.5px] outline-none ring-ring focus:ring-2"
+              placeholder="Search leads…"
+              className="h-10 w-full rounded-full border border-border bg-muted/50 pl-10 pr-4 text-[13.5px] outline-none ring-ring placeholder:text-muted-foreground focus:bg-card focus:ring-2"
             />
           </div>
           {(() => {
@@ -1587,10 +1588,10 @@ export function ProviderDashboard() {
             const accepting = myAvailability.data?.acceptingWork ?? true;
             const busy = toggleWork.isPending;
             return (
-              <span className="ml-auto hidden items-center gap-2 md:flex">
+              <span className="ml-auto hidden shrink-0 items-center gap-2 md:flex">
                 <span
                   className={
-                    "flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-bold " +
+                    "flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-[12px] font-bold " +
                     (state === "available"
                       ? "bg-[#E6F4EA] text-[#2E9E4F]"
                       : state === "open-later"
@@ -1616,7 +1617,7 @@ export function ProviderDashboard() {
                   disabled={busy}
                   onClick={() => toggleWork.mutate(!accepting)}
                   className={
-                    "rounded-full border px-3 py-1.5 text-[11.5px] font-bold transition-colors disabled:opacity-60 " +
+                    "whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[12px] font-bold transition-colors disabled:opacity-60 " +
                     (accepting
                       ? "border-border bg-card text-foreground/70 hover:border-destructive hover:text-destructive"
                       : "border-transparent bg-[#2E9E4F] text-white hover:bg-[#2E9E4F]/90")
@@ -1627,11 +1628,11 @@ export function ProviderDashboard() {
               </span>
             );
           })()}
-          <span className="hidden items-center gap-1.5 text-[13.5px] font-bold text-foreground/70 md:flex">
+          <span className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-muted px-3 py-1.5 text-[12.5px] font-bold text-foreground/70 lg:flex">
             <MapPinned className="h-4 w-4 text-accent" aria-hidden="true" />
             {areas.data?.[0] ?? "Akron, OH"}
           </span>
-          <span className="ml-auto md:ml-0">
+          <span className="ml-auto shrink-0 md:ml-0">
             <NotificationBell
               home="/pro/dashboard"
               onOpenMessages={() => setSection("messages")}
@@ -1663,8 +1664,8 @@ export function ProviderDashboard() {
               ]}
             />
           </span>
-          <span className="flex items-center gap-2.5">
-            <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-primary text-sm font-bold text-white">
+          <span className="flex shrink-0 items-center gap-2.5 border-l border-border pl-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary text-sm font-bold text-white">
               {pro.logo_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={pro.logo_url} alt="" className="h-full w-full bg-white object-contain p-[15%]" />
@@ -1672,15 +1673,17 @@ export function ProviderDashboard() {
                 pro.business_name.slice(0, 2).toUpperCase()
               )}
             </span>
-            <span className="hidden sm:block">
-              <strong className="block text-[13.5px]">{pro.business_name}</strong>
-              <span className="block text-[11.5px] text-muted-foreground">{user.email}</span>
+            <span className="hidden min-w-0 leading-tight xl:block">
+              <strong className="block max-w-[190px] truncate text-[13px]">{pro.business_name}</strong>
+              <span className="block max-w-[190px] truncate text-[11.5px] text-muted-foreground">{user.email}</span>
             </span>
             <button
               onClick={() => signOut()}
-              className="ml-2 text-xs font-bold text-muted-foreground hover:text-destructive"
+              aria-label="Log out"
+              title="Log out"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-destructive"
             >
-              Log out
+              <LogOut className="h-[18px] w-[18px]" aria-hidden="true" />
             </button>
           </span>
         </div>
@@ -1688,7 +1691,7 @@ export function ProviderDashboard() {
         <div className="p-7">
           {search.get("upgraded") && (
             <p className="mb-5 rounded-md bg-[#E6F4EA] px-4 py-3 text-sm font-semibold text-[#2E9E4F]">
-              Thanks! Your payment was received and your plan will update after checkout completes.
+              Thanks! Your payment was received. If your plan below has not changed yet, give it a few seconds.
             </p>
           )}
           {actionError && (
