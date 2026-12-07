@@ -29,6 +29,7 @@ import {
   type RepairInput,
 } from "@/components/manage/repair-data";
 import { RepairDetail } from "@/components/manage/repair-detail";
+import { useAccess } from "@/components/manage/access";
 import { Card, EmptyState, ErrorState, field, Loading, primaryButton, quietButton, fileInput, PageHeader } from "@/components/manage/ui";
 
 const bare = field.replace("mt-1 ", "").replace("w-full", "w-auto");
@@ -44,6 +45,7 @@ export function PriorityText({ priority }: { priority: string }) {
 
 export function Repairs({ organization }: { organization: Organization }) {
   const router = useRouter();
+  const access = useAccess();
   const params = useSearchParams();
   const openId = params.get("repair");
   const creating = params.get("new") === "1";
@@ -70,7 +72,7 @@ export function Repairs({ organization }: { organization: Organization }) {
   const unitName = (id: string | null) => (units.data ?? []).find((unit) => unit.id === id)?.label ?? null;
   const where = (repair: Repair) => [propertyName(repair.property_id), unitName(repair.unit_id)].filter(Boolean).join(", ");
 
-  if (creating) {
+  if (creating && access.run) {
     return (
       <>
         <PageHeader title="New service request" subtitle="Describe the problem. Nothing is sent until you choose to send it." />
@@ -104,9 +106,11 @@ export function Repairs({ organization }: { organization: Organization }) {
   return (
     <>
       <PageHeader title="Maintenance" subtitle="Every repair across your properties, from report to finished job.">
-        <Link href="/manage?view=repairs&new=1" className={primaryButton}>
-          <Plus className="h-4 w-4" aria-hidden="true" /> New service request
-        </Link>
+        {access.run ? (
+          <Link href="/manage?view=repairs&new=1" className={primaryButton}>
+            <Plus className="h-4 w-4" aria-hidden="true" /> New service request
+          </Link>
+        ) : null}
       </PageHeader>
 
       <div className="mb-4 flex flex-wrap items-center gap-3">

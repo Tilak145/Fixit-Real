@@ -27,11 +27,13 @@ import {
   setUnitArchived,
   type PropertyInput,
 } from "@/components/manage/data";
+import { useAccess } from "@/components/manage/access";
 import { Card, EmptyState, ErrorState, field, Loading, primaryButton, quietButton, fileInput, PageHeader } from "@/components/manage/ui";
 
 const KIND_ICON = { residential: Home, apartment: Building2, commercial: Store, vacation: Sun };
 
 export function Properties({ organization }: { organization: Organization }) {
+  const access = useAccess();
   const queryClient = useQueryClient();
   const properties = useQuery({ queryKey: ["manage", "properties", organization.id], queryFn: () => listProperties(organization.id) });
   const units = useQuery({ queryKey: ["manage", "units", organization.id], queryFn: () => listUnits(organization.id) });
@@ -62,9 +64,11 @@ export function Properties({ organization }: { organization: Organization }) {
   return (
     <>
       <PageHeader title="Properties" subtitle="Your buildings and the units inside them.">
-        <button type="button" onClick={() => setEditing("new")} className={primaryButton}>
-          <Plus className="h-4 w-4" aria-hidden="true" /> Add property
-        </button>
+        {access.addProperties ? (
+          <button type="button" onClick={() => setEditing("new")} className={primaryButton}>
+            <Plus className="h-4 w-4" aria-hidden="true" /> Add property
+          </button>
+        ) : null}
       </PageHeader>
 
       {editing ? (
@@ -138,7 +142,7 @@ export function Properties({ organization }: { organization: Organization }) {
                     <button type="button" onClick={() => setOpenId(openId === property.id ? null : property.id)} aria-expanded={openId === property.id} className={quietButton}>
                       Units
                     </button>
-                    <button type="button" onClick={() => setEditing(property)} className={quietButton}>
+                    <button type="button" onClick={() => setEditing(property)} className={access.run ? quietButton : "hidden"}>
                       <Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Edit
                     </button>
                     <button
@@ -148,7 +152,7 @@ export function Properties({ organization }: { organization: Organization }) {
                         if (!property.archived_at && !window.confirm(`Archive ${property.name}? Its history is kept and you can restore it.`)) return;
                         archive.mutate({ id: property.id, archived: !property.archived_at });
                       }}
-                      className={quietButton}
+                      className={access.run ? quietButton : "hidden"}
                     >
                       {property.archived_at ? <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> : <Archive className="h-3.5 w-3.5" aria-hidden="true" />}
                       {property.archived_at ? "Restore" : "Archive"}
@@ -359,6 +363,7 @@ function Units({
   units: Unit[];
   onChanged: () => void;
 }) {
+  const access = useAccess();
   const [label, setLabel] = useState("");
   const add = useMutation({
     mutationFn: () => addUnit(organization.id, property.id, label),
@@ -377,7 +382,7 @@ function Units({
     <div className="mt-4">
       <Card title={`Units in ${property.name}`}>
         <form
-          className="mb-3 flex flex-wrap gap-2"
+          className={access.run ? "mb-3 flex flex-wrap gap-2" : "hidden"}
           onSubmit={(event) => {
             event.preventDefault();
             if (label.trim()) add.mutate();
@@ -398,7 +403,7 @@ function Units({
             {add.isPending ? "Adding…" : "Add unit"}
           </button>
         </form>
-        <ManyUnits key={property.id} organization={organization} property={property} existing={units.map((unit) => unit.label)} onChanged={onChanged} />
+        {access.run ? <ManyUnits key={property.id} organization={organization} property={property} existing={units.map((unit) => unit.label)} onChanged={onChanged} /> : null}
         {add.isError ? <p role="alert" className="mb-2 text-[13.5px] text-[#B42318]">{(add.error as Error).message}</p> : null}
         {archive.isError ? <p role="alert" className="mb-2 text-[13.5px] text-[#B42318]">{(archive.error as Error).message}</p> : null}
         {ordered.length === 0 ? (
@@ -412,7 +417,7 @@ function Units({
                   type="button"
                   disabled={archive.isPending}
                   onClick={() => archive.mutate({ id: unit.id, archived: !unit.archived_at })}
-                  className={quietButton}
+                  className={access.run ? quietButton : "hidden"}
                 >
                   {unit.archived_at ? "Restore" : "Archive"}
                 </button>

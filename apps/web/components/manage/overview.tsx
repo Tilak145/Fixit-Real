@@ -25,6 +25,7 @@ import { listProperties, listUnits, photoLinks } from "@/components/manage/data"
 import { listRepairs } from "@/components/manage/repair-data";
 import { getJobActivity, type OverviewVisit } from "@/components/manage/overview-data";
 import { StatusPill } from "@/components/manage/repairs";
+import { useAccess } from "@/components/manage/access";
 import { ErrorState, Loading } from "@/components/manage/ui";
 
 function Panel({ title, href, children }: { title: string; href?: string; children: React.ReactNode }) {
@@ -56,6 +57,7 @@ function ago(value: string, now: Date): string {
 }
 
 export function Overview({ organization }: { organization: Organization }) {
+  const access = useAccess();
   const records = useQuery({
     queryKey: ["manage", "overview", organization.id],
     refetchInterval: 20_000,
@@ -123,9 +125,11 @@ export function Overview({ organization }: { organization: Organization }) {
           <h1 className="font-display text-[32px] font-bold leading-tight">{greeting(now)}</h1>
           <p className="text-[15px] text-[#475569]">Your properties, maintenance requests and service providers all in one place.</p>
         </div>
-        <Link href="/manage?view=repairs&new=1" className="inline-flex items-center gap-3 rounded-lg bg-[#D9560B] px-6 py-3.5 text-[15px] font-bold text-white shadow-sm hover:bg-[#C14B08]">
-          <Plus className="h-5 w-5" aria-hidden="true" /> New service request
-        </Link>
+        {access.run ? (
+          <Link href="/manage?view=repairs&new=1" className="inline-flex items-center gap-3 rounded-lg bg-[#D9560B] px-6 py-3.5 text-[15px] font-bold text-white shadow-sm hover:bg-[#C14B08]">
+            <Plus className="h-5 w-5" aria-hidden="true" /> New service request
+          </Link>
+        ) : null}
       </div>
 
       <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -149,7 +153,7 @@ export function Overview({ organization }: { organization: Organization }) {
           ) : (
             <>
               <p className="-mt-2 mb-2 text-[12.5px] text-[#475569]">
-                {waiting.length} {waiting.length === 1 ? "price" : "prices"} from pros. A job cannot start until you answer.
+                {waiting.length} {waiting.length === 1 ? "price" : "prices"} from pros. A job cannot start until {access.answerPrices ? "you answer" : "the owner or a property manager answers"}.
               </p>
               <ul className="space-y-1.5">
                 {waiting.slice(0, 3).map(({ quote, repair }) => (
@@ -264,6 +268,7 @@ export function Overview({ organization }: { organization: Organization }) {
 }
 
 function Approval({ quote, repair, where, now }: { quote: JobQuote; repair: Repair; where: string; now: Date }) {
+  const access = useAccess();
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState(false);
   const accept = useMutation({
@@ -304,11 +309,11 @@ function Approval({ quote, repair, where, now }: { quote: JobQuote; repair: Repa
           </>
         ) : (
           <>
-            {expired ? null : (
+            {expired || !access.answerPrices ? null : (
               <button type="button" onClick={() => setConfirming(true)} className={`${small} bg-[#17743C] text-white`}>Accept</button>
             )}
             {/* Declining needs a reason, which the repair's own page asks for. */}
-            <Link href={repairHref(repair.id)} className={`${small} border border-[#C9D3E3] bg-white text-[#33466B]`}>Details or decline</Link>
+            <Link href={repairHref(repair.id)} className={`${small} border border-[#C9D3E3] bg-white text-[#33466B]`}>{access.answerPrices ? "Details or decline" : "Details"}</Link>
           </>
         )}
       </div>

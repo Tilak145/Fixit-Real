@@ -7,7 +7,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Building2, CalendarDays, DollarSign, Lock, UsersRound, LayoutGrid, Menu, Star, User, Users, Wrench } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import type { Organization, OrganizationKind } from "@/lib/manage-model";
-import { createOrganization, getMyFeatures, getMyOrganization } from "@/components/manage/data";
+import { createOrganization, getMyFeatures, getMyOrganization, myAllProperties } from "@/components/manage/data";
+import { AccessContext } from "@/components/manage/access";
+import { accessFor } from "@/lib/team-access";
 import { Overview } from "@/components/manage/overview";
 import { Properties } from "@/components/manage/properties";
 import { Repairs } from "@/components/manage/repairs";
@@ -187,14 +189,24 @@ function Setup({ email, onSignOut }: { email: string; onSignOut: () => void }) {
   );
 }
 
-function Dashboard({ organization, onSignOut }: { organization: Organization; onSignOut: () => void }) {
+export function Dashboard({ organization, onSignOut }: { organization: Organization; onSignOut: () => void }) {
   const asked = useSearchParams().get("view");
   const view = NAV.some((item) => item.view === asked) ? asked! : "overview";
   const [menuOpen, setMenuOpen] = useState(false);
   // The sections this account's plan does not include. The database enforces it too.
   const features = useQuery({ queryKey: ["manage", "features", organization.id], queryFn: () => getMyFeatures(organization.id), refetchInterval: 60_000 });
   const locked = (target: string) => features.data?.[target] === false;
-  const role = useQuery({ queryKey: ["manage", "role", organization.id], queryFn: () => myRole(organization.id) });
+  const role = useQuery({ queryKey: ["manage", "role", organization.id], queryFn: () => myRole(organization.id), refetchInterval: 60_000 });
+  const { user } = useAuth();
+  const everywhere = useQuery({
+    queryKey: ["manage", "all-properties", organization.id, user?.id],
+    queryFn: () => (user ? myAllProperties(organization.id, user.id) : Promise.resolve(true)),
+    refetchInterval: 60_000,
+  });
+  // Until the role is known, show the screens without any buttons.
+  const access = accessFor(role.data, everywhere.data ?? true);
+  const hidden = (target: string) =>
+    role.isSuccess && ((target === "money" && !access.seeMoney) || ((target === "tenants" || target === "pros") && !access.run));
   // Tenant reports still to be answered, shown beside Tenants in the menu.
   const reports = useQuery(reportsQuery(organization.id));
   const waiting = (reports.data ?? []).filter((report) => report.status === "waiting").length;
@@ -227,7 +239,7 @@ function Dashboard({ organization, onSignOut }: { organization: Organization; on
           </p>
           <p className="mb-2 mt-5 px-3 text-[12px] font-semibold tracking-wide text-white/60">WORKSPACE</p>
           <nav className="space-y-1">
-            {NAV.filter((item) => !(item.view === "money" && role.data === "coordinator")).map(({ view: target, label, icon: Icon }) => (
+            {NAV.filter((item) => !hidden(item.view)).map(({ view: target, label, icon: Icon }) => (
               <Link
                 key={target}
                 href={target === "overview" ? "/manage" : `/manage?view=${target}`}
@@ -258,19 +270,27 @@ function Dashboard({ organization, onSignOut }: { organization: Organization; on
               Your role: {ROLES[role.data].label}. {ROLES[role.data].can}
             </p>
           ) : null}
-          {locked(view) ? <PaidOnly section={NAV.find((item) => item.view === view)!.label} /> : null}
-          {!locked(view) && features.isSuccess ? (
-            <>
-              {view === "tenants" ? <Tenants organization={organization} /> : null}
-              {view === "calendar" ? <Calendar organization={organization} /> : null}
-              {view === "pros" ? <Pros organization={organization} /> : null}
-              {view === "money" ? <Money organization={organization} /> : null}
-              {view === "team" ? <Team organization={organization} /> : null}
-            </>
+          {everywhere.data === false && role.data !== "owner" && role.data !== "administrator" ? (
+            <p role="status" className="mb-4 rounded-xl border border-[#C9D3E3] bg-white px-4 py-3 text-[13.5px] font-bold text-[#33466B]">
+              You see only the properties chosen for you by the account owner or an administrator.
+            </p>
           ) : null}
-          {view === "properties" ? <Properties organization={organization} /> : null}
-          {view === "repairs" ? <Repairs organization={organization} /> : null}
-          {view === "overview" ? <Overview organization={organization} /> : null}
+          <AccessContext.Provider value={access}>
+            {locked(view) ? <PaidOnly section={NAV.find((item) => item.view === view)!.label} /> : null}
+            {!locked(view) && !hidden(view) && features.isSuccess ? (
+              <>
+                {view === "tenants" ? <Tenants organization={organization} /> : null}
+                {view === "calendar" ? <Calendar organization={organization} /> : null}
+                {view === "pros" ? <Pros organization={organization} /> : null}
+                {view === "money" ? <Money organization={organization} /> : null}
+                {view === "team" ? <Team organization={organization} /> : null}
+              </>
+            ) : null}
+            {hidden(view) ? <Card title="Not part of your role"><p className="text-[14px]">Ask the account owner if you need this section.</p></Card> : null}
+            {view === "properties" ? <Properties organization={organization} /> : null}
+            {view === "repairs" ? <Repairs organization={organization} /> : null}
+            {view === "overview" ? <Overview organization={organization} /> : null}
+          </AccessContext.Provider>
         </main>
       </div>
       </div>

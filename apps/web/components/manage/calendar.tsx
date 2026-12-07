@@ -9,6 +9,7 @@ import { addDays, addMonths, calendarEvents, dayKey, fromDayKey, monthGrid, over
 import { listProperties, listUnits } from "@/components/manage/data";
 import { getJobActivity } from "@/components/manage/overview-data";
 import { Repeats } from "@/components/manage/repeats";
+import { useAccess } from "@/components/manage/access";
 import { listRepairs } from "@/components/manage/repair-data";
 import { Card, ErrorState, Loading, quietButton, PageHeader } from "@/components/manage/ui";
 
@@ -26,6 +27,7 @@ const tone = (event: CalendarEvent, today: string) =>
         : "bg-[#FFF4D6] text-[#7A5200]";
 
 export function Calendar({ organization }: { organization: Organization }) {
+  const access = useAccess();
   const records = useQuery({
     queryKey: ["manage", "calendar", organization.id],
     refetchInterval: 20_000,
@@ -148,7 +150,7 @@ export function Calendar({ organization }: { organization: Organization }) {
       ) : (
         <Card title="Planned">{list(selected)}</Card>
       )}
-      <Repeats organizationId={organization.id} properties={properties} units={units} />
+      {access.run ? <Repeats organizationId={organization.id} properties={properties} units={units} /> : null}
       <p className="text-[12.5px] text-[#475569]">
         Teal is a booked visit, yellow is a wanted date with no visit yet, red is overdue and green is done. Professionals book the times.
       </p>

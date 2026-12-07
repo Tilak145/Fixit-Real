@@ -9,6 +9,7 @@ import { dollarsToCents, money, plainDate, type Repair } from "@/lib/repair-mode
 import { listProperties, listUnits } from "@/components/manage/data";
 import { listRepairs } from "@/components/manage/repair-data";
 import { addRecord, fileLink, listRecords, removeRecord, setPaid, type NewRecord } from "@/components/manage/money-data";
+import { useAccess } from "@/components/manage/access";
 import { Card, ErrorState, field, Loading, primaryButton, quietButton, fileInput, PageHeader } from "@/components/manage/ui";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -20,6 +21,7 @@ const today = () => {
 };
 
 export function Money({ organization }: { organization: Organization }) {
+  const access = useAccess();
   const queryClient = useQueryClient();
   const base = useQuery({
     queryKey: ["manage", "money", organization.id],
@@ -84,7 +86,7 @@ export function Money({ organization }: { organization: Organization }) {
           <button type="button" className={quietButton} onClick={() => window.print()}>
             <Printer className="h-4 w-4" aria-hidden="true" /> Print or save PDF
           </button>
-          <button type="button" className={primaryButton} disabled={properties.length === 0} onClick={() => setForm({ repair: null })}>
+          <button type="button" className={access.changeMoney ? primaryButton : "hidden"} disabled={properties.length === 0} onClick={() => setForm({ repair: null })}>
             <Plus className="h-4 w-4" aria-hidden="true" /> Add a cost
           </button>
       </PageHeader>
@@ -137,7 +139,7 @@ export function Money({ organization }: { organization: Organization }) {
         ))}
       </div>
 
-      {unrecorded.length > 0 ? (
+      {access.changeMoney && unrecorded.length > 0 ? (
         <div className="print:hidden">
           <Card title="Finished repairs not recorded yet">
             <ul className="divide-y divide-[#EDF1F7]">
@@ -202,12 +204,12 @@ export function Money({ organization }: { organization: Organization }) {
                       <Paperclip className="h-3.5 w-3.5" aria-hidden="true" /> File
                     </button>
                   ) : null}
-                  <button type="button" className={quietButton} disabled={paid.isPending} onClick={() => paid.mutate({ id: record.id, paid: !record.paid })}>
+                  <button type="button" className={access.changeMoney ? quietButton : "hidden"} disabled={paid.isPending} onClick={() => paid.mutate({ id: record.id, paid: !record.paid })}>
                     {record.paid ? "Mark unpaid" : "Mark paid"}
                   </button>
                   <button
                     type="button"
-                    className={quietButton}
+                    className={access.changeMoney ? quietButton : "hidden"}
                     disabled={remove.isPending}
                     onClick={() => {
                       if (window.confirm(`Delete the ${money(record.amount_cents)} record from ${record.vendor}? This cannot be undone.`)) remove.mutate(record);

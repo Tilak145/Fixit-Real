@@ -179,7 +179,16 @@ function DeclineForm({
  * the cheapest line and the best terms are not the same offer, and that choice
  * is the customer's.
  */
-export function QuoteComparison({ quotes, onResponded }: { quotes: JobQuote[]; onResponded?: () => void }) {
+export function QuoteComparison({
+  quotes,
+  onResponded,
+  canRespond = true,
+}: {
+  quotes: JobQuote[];
+  onResponded?: () => void;
+  /** False for a teammate who may look at prices but not answer them. */
+  canRespond?: boolean;
+}) {
   const queryClient = useQueryClient();
   const now = useMemo(() => new Date(), []);
   // The quote the customer is in the middle of declining, if any.
@@ -225,7 +234,7 @@ export function QuoteComparison({ quotes, onResponded }: { quotes: JobQuote[]; o
             {quote.provider_verified ? <VerifiedCheck /> : null}
           </span>
           <span className={"rounded-full px-2.5 py-1 text-[11px] font-bold " + statusPillClass(quote.status)}>
-            {QUOTE_STATUS[quote.status]}
+            {!canRespond && quote.status === "sent" ? "Waiting for an answer" : QUOTE_STATUS[quote.status]}
           </span>
         </div>
         <Breakdown quote={quote} />
@@ -254,7 +263,7 @@ export function QuoteComparison({ quotes, onResponded }: { quotes: JobQuote[]; o
             Reason given: {quote.decline_reason}
           </p>
         ) : null}
-        {quote.status === "sent" && !declining ? (
+        {canRespond && quote.status === "sent" && !declining ? (
           <div className="mt-3 flex flex-wrap gap-2">
             <Button
               size="sm"
@@ -310,7 +319,7 @@ export function QuoteComparison({ quotes, onResponded }: { quotes: JobQuote[]; o
                   <span
                     className={"mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold " + statusPillClass(quote.status)}
                   >
-                    {QUOTE_STATUS[quote.status]}
+                    {!canRespond && quote.status === "sent" ? "Waiting for an answer" : QUOTE_STATUS[quote.status]}
                   </span>
                 </th>
               ))}
@@ -361,7 +370,9 @@ export function QuoteComparison({ quotes, onResponded }: { quotes: JobQuote[]; o
               <th className="px-3 py-3" />
               {quotes.map((quote) => (
                 <td key={quote.id} className="px-3 py-3 align-top">
-                  {quote.status === "sent" ? (
+                  {quote.status === "sent" && !canRespond ? (
+                    <span className="block text-[12.5px] text-muted-foreground">Not answered yet</span>
+                  ) : quote.status === "sent" ? (
                     <span className="flex flex-col gap-2">
                       <Button
                         size="sm"

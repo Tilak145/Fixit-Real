@@ -20,6 +20,7 @@ import {
 import { QuoteComparison } from "@/components/fixit/quote-comparison";
 import { ReviewForm } from "@/components/fixit/review-form";
 import { AskNewTime } from "@/components/manage/reschedule";
+import { useAccess } from "@/components/manage/access";
 import { orgProsQuery } from "@/components/manage/pros";
 import { MessageThread } from "@/components/fixit/thread";
 import {
@@ -66,7 +67,9 @@ export function RepairDetail({
 }) {
   const queryClient = useQueryClient();
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["manage"] });
-  const can = repairActions(repair);
+  const access = useAccess();
+  // Without the role to run repairs, there is nothing to press.
+  const can = access.run ? repairActions(repair) : { edit: false, send: false, cancel: false, start: false, complete: false, finalCost: false };
   const [editing, setEditing] = useState(false);
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [sharePhotos, setSharePhotos] = useState(true);
@@ -178,7 +181,7 @@ export function RepairDetail({
                     <CalendarDays className="h-4 w-4 flex-none text-[#0B6366]" aria-hidden="true" />
                     {visit.title}: {when(visit.scheduled_for)} ({visit.status})
                   </p>
-                  {visit.status === "scheduled" && !["completed", "cancelled"].includes(repair.status) ? (
+                  {access.run && visit.status === "scheduled" && !["completed", "cancelled"].includes(repair.status) ? (
                     <AskNewTime jobId={repair.quote_request_id!} visitAt={visit.scheduled_for} />
                   ) : null}
                 </div>
@@ -187,13 +190,18 @@ export function RepairDetail({
                 <p className="mt-1 text-[13px] font-bold text-[#8A4B00]">Priced by a pro you saved: {savedNames.join(", ")}</p>
               ) : null}
               {job.data.quotes.length > 0 ? (
-                <QuoteComparison quotes={job.data.quotes} onResponded={refresh} />
+                <>
+                  <QuoteComparison quotes={job.data.quotes} onResponded={refresh} canRespond={access.answerPrices} />
+                  {!access.answerPrices && job.data.quotes.some((quote) => quote.status === "sent") ? (
+                    <p className="mt-2 text-[13px] text-[#475569]">The owner, an administrator or a property manager answers prices.</p>
+                  ) : null}
+                </>
               ) : (
                 <p className="mt-2 text-[13.5px] text-[#475569]">
                   {repair.status === "cancelled" ? "No prices were received." : "Waiting for the first price. You will see it here and in the bell."}
                 </p>
               )}
-              {repair.status === "completed" && job.data.claimedId && job.data.claimedName ? (
+              {access.run && repair.status === "completed" && job.data.claimedId && job.data.claimedName ? (
                 <div className="mt-4">
                   <ReviewForm
                     providerId={job.data.claimedId}
@@ -204,7 +212,7 @@ export function RepairDetail({
               ) : null}
               {job.data.claimedName && !["completed", "cancelled"].includes(repair.status) ? (
                 <div className="mt-4">
-                  <MessageThread requestId={repair.quote_request_id} role="customer" counterpart={job.data.claimedName} />
+                  <MessageThread requestId={repair.quote_request_id} role="customer" counterpart={job.data.claimedName} canSend={access.run} />
                 </div>
               ) : null}
             </>
@@ -246,6 +254,7 @@ function FinalCost({ repair, onSaved }: { repair: Repair; onSaved: () => void })
 
 function Files({ organization, repair }: { organization: Organization; repair: Repair }) {
   const { user } = useAuth();
+  const access = useAccess();
   const queryClient = useQueryClient();
   const key = ["manage", "attachments", repair.id];
   const files = useQuery({ queryKey: key, queryFn: () => listAttachments(repair.id) });
@@ -277,13 +286,15 @@ function Files({ organization, repair }: { organization: Organization; repair: R
               )}
               <span className="mt-1 block truncate">{file.file_name}</span>
             </a>
-            <button type="button" disabled={remove.isPending} onClick={() => remove.mutate(file)} className="font-bold text-[#B42318] hover:underline">
-              Remove
-            </button>
+            {access.run ? (
+              <button type="button" disabled={remove.isPending} onClick={() => remove.mutate(file)} className="font-bold text-[#B42318] hover:underline">
+                Remove
+              </button>
+            ) : null}
           </li>
         ))}
       </ul>
-      <label className="mt-3 block text-[13px] font-bold">
+      <label className={access.run ? "mt-3 block text-[13px] font-bold" : "hidden"}>
         Add files
         <input
           type="file"
@@ -310,6 +321,7 @@ function Files({ organization, repair }: { organization: Organization; repair: R
 
 function Notes({ organization, repair, onChanged }: { organization: Organization; repair: Repair; onChanged: () => void }) {
   const { user } = useAuth();
+  const access = useAccess();
   const notes = useQuery({ queryKey: ["manage", "notes", repair.id], queryFn: () => listNotes(repair.id) });
   const [body, setBody] = useState("");
   const add = useMutation({
@@ -331,6 +343,7 @@ function Notes({ organization, repair, onChanged }: { organization: Organization
         ))}
       </ul>
       <form
+        className={access.run ? undefined : "hidden"}
         onSubmit={(event) => {
           event.preventDefault();
           if (body.trim()) add.mutate();

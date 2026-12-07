@@ -47,6 +47,19 @@ export async function getMyFeatures(organizationId: string): Promise<Record<stri
   return Object.fromEntries(((data ?? []) as Array<{ feature: string; allowed: boolean }>).map((row) => [row.feature, row.allowed]));
 }
 
+/** False when the account owner limited this person to chosen properties. */
+export async function myAllProperties(organizationId: string, userId: string): Promise<boolean> {
+  const { data, error } = await requireSupabase()
+    .from("organization_members")
+    .select("all_properties")
+    .eq("organization_id", organizationId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  // Offering a button the database then refuses is harmless; failing the page is not.
+  if (error) return true;
+  return (data?.all_properties as boolean | undefined) ?? true;
+}
+
 export async function listProperties(organizationId: string): Promise<Property[]> {
   const { data, error } = await requireSupabase().from("properties").select(PROPERTY_FIELDS).eq("organization_id", organizationId);
   check(error);
