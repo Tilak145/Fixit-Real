@@ -37,7 +37,7 @@ function readInvite(): string | null {
   }
 }
 
-function Page({ children }: { children: React.ReactNode }) {
+export function Page({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-[#F3F6FB] px-4 py-10 text-[#0B1B33]">
       <div className="mx-auto max-w-[520px]">
@@ -50,7 +50,7 @@ function Page({ children }: { children: React.ReactNode }) {
   );
 }
 
-function HomeDetails({ home }: { home: Home }) {
+export function HomeDetails({ home }: { home: Home }) {
   return (
     <div className="text-[14px]">
       <strong className="block text-[16px]">{home.property_name}{home.unit_label ? `, ${home.unit_label}` : ""}</strong>
