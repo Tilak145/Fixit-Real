@@ -3,12 +3,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { MapPin } from "lucide-react";
+import { House, MapPin } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { acceptInvitation, myTenancies, previewInvitation, type Home } from "@/components/tenant/data";
 import { cleanCode, showCode } from "@/lib/tenant-code";
 import { MyReports } from "@/components/tenant/my-reports";
-import { Card, ErrorState, Loading, primaryButton, quietButton } from "@/components/manage/ui";
+import { Card, ErrorState, Loading, Logo, primaryButton, quietButton } from "@/components/manage/ui";
 
 // The invitation is remembered on this device while the tenant signs up.
 const KEY = "fixit-tenant-invite";
@@ -37,19 +37,44 @@ function readInvite(): string | null {
   }
 }
 
-export function Page({ children }: { children: React.ReactNode }) {
+export function Page({ children, onSignOut }: { children: React.ReactNode; onSignOut?: () => void }) {
   return (
-    <div className="min-h-screen bg-[#F3F6FB] px-4 py-10 text-[#0B1B33]">
-      <div className="mx-auto max-w-[520px]">
-        <Link href="/" className="mb-5 block text-center font-display text-[28px] font-bold">
-          Fix<span className="text-[#D9560B]">It</span>
-        </Link>
-        {children}
-      </div>
+    <div className="min-h-screen bg-[#F3F6FB] text-[#0B1B33]">
+      <header className="flex items-center justify-between gap-3 bg-[#0F2447] px-4 py-3 text-white">
+        <Logo />
+        {onSignOut ? (
+          <button type="button" onClick={onSignOut} className="flex-none text-[14px] text-white/80 hover:text-white">Sign out</button>
+        ) : null}
+      </header>
+      <main className="mx-auto max-w-[560px] px-4 py-6">{children}</main>
     </div>
   );
 }
 
+/** The tenant's own home, at the top of their page. */
+export function HomeHero({ home }: { home: Home }) {
+  return (
+    <section className="mb-4 rounded-2xl bg-gradient-to-br from-[#0F2447] to-[#1D3F75] p-5 text-white shadow-sm">
+      <div className="flex items-start gap-3.5">
+        <span className="grid h-12 w-12 flex-none place-items-center rounded-xl bg-[#F26B1D]">
+          <House className="h-6 w-6" aria-hidden="true" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-[12px] font-bold uppercase tracking-wide text-white/70">Your home</p>
+          <h1 className="break-words font-display text-[21px] font-bold leading-snug">
+            {home.property_name}{home.unit_label ? `, ${home.unit_label}` : ""}
+          </h1>
+          <p className="mt-1 flex items-start gap-1.5 text-[13.5px] text-white/85">
+            <MapPin className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" /> {home.address}, {home.city}
+          </p>
+        </div>
+      </div>
+      <p className="mt-4 border-t border-white/15 pt-3 text-[13.5px] text-white/85">
+        Managed by <strong className="text-white">{home.landlord_name}</strong>
+      </p>
+    </section>
+  );
+}
 export function HomeDetails({ home }: { home: Home }) {
   return (
     <div className="text-[14px]">
@@ -153,8 +178,10 @@ export function TenantApp() {
     );
   }
 
+  const leave = () => void signOut().then(() => queryClient.removeQueries({ queryKey: ["tenant"] }));
+
   return (
-    <Page>
+    <Page onSignOut={leave}>
       {invite ? (
         <Card title="Your invitation">
           {preview.isPending ? <Loading label="Checking your invitation…" /> : null}
@@ -184,9 +211,7 @@ export function TenantApp() {
       {homes.isPending ? <Loading label="Loading your home…" /> : null}
       {homes.isError ? <ErrorState message={(homes.error as Error).message} onRetry={() => homes.refetch()} /> : null}
       {(homes.data ?? []).map((home) => (
-        <Card key={home.id} title="Your home">
-          <HomeDetails home={home} />
-        </Card>
+        <HomeHero key={home.id} home={home} />
       ))}
       {homes.data && homes.data.length > 0 ? <MyReports homes={homes.data} /> : null}
       {homes.data && homes.data.length === 0 && !invite ? (
@@ -194,9 +219,6 @@ export function TenantApp() {
           <CodeForm onCode={use} />
         </Card>
       ) : null}
-      <button type="button" className="mx-auto mt-2 block text-[13.5px] font-bold text-[#1457C0] hover:underline" onClick={() => void signOut().then(() => queryClient.removeQueries({ queryKey: ["tenant"] }))}>
-        Sign out
-      </button>
     </Page>
   );
 }

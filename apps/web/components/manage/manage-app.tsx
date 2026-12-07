@@ -20,7 +20,7 @@ import { Money } from "@/components/manage/money";
 import { JoinTeam, myRole, ROLES, Team } from "@/components/manage/team";
 import { reportsQuery } from "@/components/manage/tenant-reports";
 import { NotificationBell } from "@/components/fixit/notification-bell";
-import { Card, ErrorState, field, Loading, primaryButton } from "@/components/manage/ui";
+import { Card, ErrorState, field, Loading, Logo, primaryButton } from "@/components/manage/ui";
 import { SITE_EMAIL } from "@/lib/site-contact";
 
 // Only screens that work are in the menu. Later phases add theirs when built.
@@ -312,22 +312,5 @@ function PaidOnly({ section }: { section: string }) {
         Ask FixIt about the paid plan
       </a>
     </div>
-  );
-}
-
-function Logo() {
-  return (
-    <Link href="/" aria-label="FixIt home" className="flex items-center gap-2.5">
-      <svg width="42" height="36" viewBox="0 0 46 40" aria-hidden="true">
-        <path d="M23 1 1 20h6v19h32V20h6z" fill="#F26B1D" />
-        <path d="M17 22h5v5h-5zm7 0h5v5h-5zm-7 7h5v5h-5zm7 0h5v5h-5z" fill="#fff" />
-      </svg>
-      <span className="leading-none">
-        <span className="block font-display text-[25px] font-bold text-white">
-          Fix<span className="text-[#F26B1D]">It</span>
-        </span>
-        <span className="block text-[10px] font-bold tracking-[0.14em] text-white">LOCAL SERVICES</span>
-      </span>
-    </Link>
   );
 }

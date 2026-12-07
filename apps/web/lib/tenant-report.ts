@@ -38,3 +38,13 @@ export function reportState(report: ReportProgress): string {
       return "Approved, finding a pro";
   }
 }
+
+export const REPORT_STEPS = ["Reported", "Approved", "Booked", "Fixed"];
+
+/** How many of the steps are done, or null for a report that ended without a fix. */
+export function reportStep(report: ReportProgress): number | null {
+  if (report.status === "waiting") return 1;
+  if (report.status !== "approved" || report.repair_status === null || report.repair_status === "cancelled") return null;
+  if (report.repair_status === "completed") return 4;
+  return report.repair_status === "scheduled" || report.repair_status === "in_progress" ? 3 : 2;
+}

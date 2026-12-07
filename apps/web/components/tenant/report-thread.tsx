@@ -42,7 +42,7 @@ export function ReportThread({ reportId, side }: { reportId: string; side: "tena
       ) : null}
       <ul className="mb-2 space-y-2">
         {(messages.data ?? []).map((message) => (
-          <li key={message.id} className="rounded-lg bg-[#F3F6FB] p-2.5 text-[13.5px]">
+          <li key={message.id} className={`w-fit max-w-[88%] rounded-xl px-3 py-2 text-[13.5px] ${message.from_tenant === (side === "tenant") ? "ml-auto bg-[#E3EEFD]" : "bg-[#F3F6FB]"}`}>
             <strong>{message.from_tenant === (side === "tenant") ? "You" : other}</strong>
             <span className="ml-2 text-[12px] text-[#5B6880]">{when(message.created_at)}</span>
             <p className="whitespace-pre-wrap break-words">{message.body}</p>

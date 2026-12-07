@@ -3,11 +3,12 @@
 // The tenant's side: report a problem and follow it.
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AlertTriangle, CalendarDays, ChevronDown, ChevronRight, Droplet, Hammer, MessageSquare, Plus, Thermometer, Wrench, Zap } from "lucide-react";
 import { listCategories } from "@/components/manage/repair-data";
-import { Card, ErrorState, field, Loading, primaryButton, quietButton, fileInput } from "@/components/manage/ui";
+import { Card, EmptyState, ErrorState, field, Loading, primaryButton, quietButton, fileInput } from "@/components/manage/ui";
 import { ReportThread } from "@/components/tenant/report-thread";
 import { confirmReport, myReports, reportProblem, withdrawReport, type MyReport } from "@/components/tenant/reports-data";
-import { REPORT_FILE_TYPES, reportFileProblem, reportState } from "@/lib/tenant-report";
+import { REPORT_FILE_TYPES, REPORT_STEPS, reportFileProblem, reportState, reportStep } from "@/lib/tenant-report";
 
 const when = (value: string) =>
   new Date(value).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -32,23 +33,65 @@ export function MyReports({ homes }: { homes: Array<{ id: string; property_name:
           }}
         />
       ) : (
-        <button type="button" onClick={() => { setOpen(true); setNote(null); }} className={primaryButton + " mb-4 w-full"}>
-          Report a problem
+        <button
+          type="button"
+          onClick={() => { setOpen(true); setNote(null); }}
+          className="mb-4 flex w-full items-center gap-3.5 rounded-2xl bg-[#D9560B] p-4 text-left text-white shadow-sm outline-none transition-colors hover:bg-[#C14B08] focus-visible:ring-2 focus-visible:ring-[#F26B1D] focus-visible:ring-offset-2"
+        >
+          <span className="grid h-11 w-11 flex-none place-items-center rounded-full bg-white/20">
+            <Plus className="h-6 w-6" aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <strong className="block text-[16px]">Report a problem</strong>
+            <span className="block text-[13px] text-white/85">A leak, no heat, a broken door and more</span>
+          </span>
+          <ChevronRight className="h-5 w-5 flex-none" aria-hidden="true" />
         </button>
       )}
-      {note ? <p role="status" className="mb-3 text-center text-[13.5px] font-bold text-[#2E7D32]">{note}</p> : null}
+      {note ? <p role="status" className="mb-4 rounded-xl border border-[#BFE3C9] bg-[#EFFAF2] px-4 py-3 text-center text-[13.5px] font-bold text-[#136C34]">{note}</p> : null}
 
-      <Card title="Your reports">
-        {reports.isPending ? <Loading label="Loading…" /> : null}
-        {reports.isError ? <ErrorState message={(reports.error as Error).message} onRetry={() => reports.refetch()} /> : null}
-        {reports.data && reports.data.length === 0 ? <p className="text-[13.5px] text-[#475569]">Nothing reported yet.</p> : null}
-        <ul className="divide-y divide-[#EDF1F7]">
-          {(reports.data ?? []).map((report) => (
-            <MyReportRow key={report.id} report={report} onChanged={refresh} />
-          ))}
-        </ul>
-      </Card>
+      <h2 className="mb-2 mt-6 font-display text-[19px] font-bold">Your reports</h2>
+      {reports.isPending ? <Loading label="Loading…" /> : null}
+      {reports.isError ? <ErrorState message={(reports.error as Error).message} onRetry={() => reports.refetch()} /> : null}
+      {reports.data && reports.data.length === 0 ? (
+        <EmptyState title="Nothing reported yet" body="When something breaks, press Report a problem and follow it here." />
+      ) : null}
+      <ul className="space-y-3">
+        {(reports.data ?? []).map((report) => (
+          <MyReportRow key={report.id} report={report} onChanged={refresh} />
+        ))}
+      </ul>
+
+      <p className="mt-5 flex items-start gap-2 rounded-xl border border-[#F3B9B5] bg-[#FFF6F5] p-3 text-[13px] text-[#8F1D14]">
+        <AlertTriangle className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
+        <span>Fire, a gas smell or anyone in danger? Leave and call 911 first, then call your landlord.</span>
+      </p>
     </>
+  );
+}
+
+const ICONS: Record<string, typeof Wrench> = { plumbing: Droplet, electrical: Zap, hvac: Thermometer, handyman: Hammer };
+
+function tone(report: MyReport): string {
+  const step = reportStep(report);
+  if (step === null) return "bg-[#F1F1F1] text-[#555555]";
+  if (step === 4) return "bg-[#DCF3E2] text-[#136C34]";
+  if (step === 3) return "bg-[#E0F4F4] text-[#0B6366]";
+  if (step === 2) return "bg-[#E3EEFD] text-[#1457C0]";
+  return "bg-[#FFF4D6] text-[#7A5200]";
+}
+
+/** Where a report has got to, as four steps. */
+function Progress({ step }: { step: number }) {
+  return (
+    <ol className="mt-3 grid grid-cols-4 gap-1.5" aria-label={`Progress: ${REPORT_STEPS[step - 1]}`}>
+      {REPORT_STEPS.map((name, index) => (
+        <li key={name}>
+          <span className={`block h-1.5 rounded-full ${index < step ? (step === 4 ? "bg-[#2F9E57]" : "bg-[#F26B1D]") : "bg-[#E4E9F1]"}`} />
+          <span className={`mt-1 block text-[11.5px] ${index < step ? "font-bold text-[#0B1B33]" : "text-[#7A869C]"}`}>{name}</span>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -57,26 +100,64 @@ function MyReportRow({ report, onChanged }: { report: MyReport; onChanged: () =>
   const withdraw = useMutation({ mutationFn: () => withdrawReport(report.id), onSettled: onChanged });
   const confirm = useMutation({ mutationFn: (fixed: boolean) => confirmReport(report.id, fixed), onSettled: onChanged });
   const done = report.status === "approved" && report.repair_status === "completed";
+  const step = reportStep(report);
+  const Icon = ICONS[report.category_slug] ?? Wrench;
 
   return (
-    <li className="py-3">
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="w-full text-left">
-        <strong className="block text-[14.5px]">{report.urgent ? "Urgent: " : ""}{report.title}</strong>
-        <span className="block text-[13px] font-bold text-[#1457C0]">{reportState(report)}</span>
-      </button>
-      {report.status === "declined" && report.decline_reason ? <p className="text-[13px]">Reason: {report.decline_reason}</p> : null}
-      {report.pro_name ? <p className="text-[13px]">Professional: {report.pro_name}</p> : null}
-      {report.visit_at ? <p className="text-[13px]">Visit: {when(report.visit_at)}</p> : null}
+    <li className="rounded-2xl border border-[#E4E9F1] bg-white p-4 shadow-sm">
+      <div className="flex items-start gap-3">
+        <span className={`grid h-11 w-11 flex-none place-items-center rounded-full ${report.urgent && !done ? "bg-[#FDE7E7] text-[#B42318]" : "bg-[#EEF2F9] text-[#33466B]"}`}>
+          <Icon className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <strong className="block break-words text-[15px] leading-snug">{report.title}</strong>
+          <span className="mt-0.5 block text-[12.5px] text-[#5B6880]">
+            Reported {new Date(report.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+            {report.urgent ? <span className="ml-1.5 font-bold text-[#B42318]">• Urgent</span> : null}
+          </span>
+          <span className={`mt-1.5 inline-block rounded-full px-2.5 py-0.5 text-[12px] font-bold ${tone(report)}`}>{reportState(report)}</span>
+        </div>
+      </div>
+
+      {step === null ? null : <Progress step={step} />}
+
+      {report.status === "declined" && report.decline_reason ? <p className="mt-3 rounded-lg bg-[#F3F6FB] p-2.5 text-[13px]">Reason: {report.decline_reason}</p> : null}
+      {report.visit_at && !done ? (
+        <p className="mt-3 flex items-start gap-2.5 rounded-lg bg-[#E0F4F4] p-3 text-[13.5px] text-[#0B4F52]">
+          <CalendarDays className="mt-0.5 h-4 w-4 flex-none" aria-hidden="true" />
+          <span>
+            <strong className="block">Visit: {when(report.visit_at)}</strong>
+            {report.pro_name ? <span className="block">{report.pro_name}</span> : null}
+          </span>
+        </p>
+      ) : report.pro_name ? (
+        <p className="mt-3 text-[13px] text-[#475569]">Professional: <strong className="text-[#0B1B33]">{report.pro_name}</strong></p>
+      ) : null}
+
       {done && report.confirmed_fixed === null ? (
-        <div className="mt-2 flex flex-wrap items-center gap-2 text-[13.5px]">
-          Is it fixed?
-          <button type="button" disabled={confirm.isPending} className={quietButton} onClick={() => confirm.mutate(true)}>Yes</button>
-          <button type="button" disabled={confirm.isPending} className={quietButton} onClick={() => confirm.mutate(false)}>No, still a problem</button>
+        <div className="mt-3 rounded-lg border border-[#F0DCB6] bg-[#FFF7EC] p-3">
+          <p className="mb-2 text-[14px] font-bold">Is it fixed?</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={confirm.isPending} className={primaryButton} onClick={() => confirm.mutate(true)}>Yes, it works</button>
+            <button type="button" disabled={confirm.isPending} className={quietButton} onClick={() => confirm.mutate(false)}>No, still a problem</button>
+          </div>
         </div>
       ) : null}
       {done && report.confirmed_fixed !== null ? (
-        <p className="text-[13px]">{report.confirmed_fixed ? "You confirmed it is fixed." : "You said it is still a problem. Send your landlord a message below."}</p>
+        <p className="mt-3 text-[13px] text-[#475569]">{report.confirmed_fixed ? "You confirmed it is fixed." : "You said it is still a problem. Send your landlord a message below."}</p>
       ) : null}
+
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        className="mt-3 flex w-full items-center justify-between border-t border-[#EDF1F7] pt-3 text-[13.5px] font-bold text-[#1457C0]"
+      >
+        <span className="flex items-center gap-1.5">
+          <MessageSquare className="h-4 w-4" aria-hidden="true" /> Details and messages
+        </span>
+        <ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+      </button>
       {open ? (
         <>
           <p className="mt-2 whitespace-pre-wrap break-words text-[13.5px] text-[#475569]">{report.description}</p>
@@ -92,7 +173,6 @@ function MyReportRow({ report, onChanged }: { report: MyReport; onChanged: () =>
     </li>
   );
 }
-
 function ReportForm({
   homes,
   onCancel,

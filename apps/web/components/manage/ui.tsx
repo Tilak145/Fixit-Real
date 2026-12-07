@@ -1,4 +1,5 @@
 // The few building blocks the property dashboard shares.
+import Link from "next/link";
 import { Inbox, Loader2 } from "lucide-react";
 
 export const field =
@@ -63,5 +64,23 @@ export function EmptyState({ title, body }: { title: string; body: string }) {
       <p className="font-display text-[17px] font-bold">{title}</p>
       <p className="mx-auto mt-1 max-w-[380px] text-[14px] text-[#475569]">{body}</p>
     </div>
+  );
+}
+
+/** The FixIt mark for dark header bars. */
+export function Logo() {
+  return (
+    <Link href="/" aria-label="FixIt home" className="flex items-center gap-2.5">
+      <svg width="42" height="36" viewBox="0 0 46 40" aria-hidden="true">
+        <path d="M23 1 1 20h6v19h32V20h6z" fill="#F26B1D" />
+        <path d="M17 22h5v5h-5zm7 0h5v5h-5zm-7 7h5v5h-5zm7 0h5v5h-5z" fill="#fff" />
+      </svg>
+      <span className="leading-none">
+        <span className="block font-display text-[25px] font-bold text-white">
+          Fix<span className="text-[#F26B1D]">It</span>
+        </span>
+        <span className="block text-[10px] font-bold tracking-[0.14em] text-white">LOCAL SERVICES</span>
+      </span>
+    </Link>
   );
 }
