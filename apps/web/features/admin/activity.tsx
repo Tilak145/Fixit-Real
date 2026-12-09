@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { EmptyState, ErrorState, LoadingState } from "@/components/app/states";
 import { requireSupabase } from "@/lib/supabase";
-import { humanize } from "./ui";
+import { humanize, staffNo } from "./ui";
 
 interface Entry {
   id: number;
@@ -18,6 +18,7 @@ interface Entry {
   action: "insert" | "update" | "delete";
   row_id: string | null;
   actor_email: string | null;
+  actor_number: number | null;
   detail: Record<string, unknown>;
   created_at: string;
 }
@@ -49,7 +50,7 @@ function describe(entry: Entry): string {
 async function entries(): Promise<Entry[]> {
   const { data, error } = await requireSupabase()
     .from("activity_log")
-    .select("id,table_name,action,row_id,actor_email,detail,created_at")
+    .select("id,table_name,action,row_id,actor_email,actor_number,detail,created_at")
     .order("created_at", { ascending: false })
     .limit(300);
   if (error) throw new Error(error.message);
@@ -71,7 +72,7 @@ export function AdminActivity() {
     const all = log.data ?? [];
     if (!needle) return all;
     return all.filter((entry) =>
-      [entry.table_name, entry.action, entry.actor_email ?? "", entry.row_id ?? "", describe(entry)]
+      [entry.table_name, entry.action, entry.actor_email ?? "", String(entry.actor_number ?? ""), entry.row_id ?? "", describe(entry)]
         .join(" ")
         .toLowerCase()
         .includes(needle),
@@ -94,7 +95,7 @@ export function AdminActivity() {
           <Input
             value={term}
             onChange={(event) => { setTerm(event.target.value); setShown(PAGE); }}
-            placeholder="Search the log…"
+            placeholder="Search by name or staff number…"
             aria-label="Search the activity log"
             className="h-9 w-full sm:w-56"
           />
@@ -132,6 +133,7 @@ export function AdminActivity() {
                         <span className="text-muted-foreground"> in {humanize(entry.table_name)}</span>
                       </p>
                       <p className="truncate pt-0.5 text-[12.5px] text-muted-foreground">
+                        {entry.actor_number ? <span className="font-mono font-semibold text-foreground/80">Staff no. {staffNo(entry.actor_number)} · </span> : null}
                         {entry.actor_email ?? "Unknown person"} · {moment(entry.created_at)}
                       </p>
                     </div>

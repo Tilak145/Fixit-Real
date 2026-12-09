@@ -27,7 +27,7 @@ import {
 } from "@/components/ui/table";
 import { EmptyState, ErrorState, LoadingState } from "@/components/app/states";
 import { requireSupabase } from "@/lib/supabase";
-import { StatusPill } from "./ui";
+import { StatusPill, staffNo } from "./ui";
 
 type Role = "admin" | "manager";
 
@@ -35,6 +35,7 @@ interface TeamMember {
   user_id: string;
   role: Role;
   created_at: string;
+  staff_number?: number;
   email: string | null;
   /** Staff the owner trusts to hand out work: the step between staff and owner. */
   manages_tasks?: boolean;
@@ -323,6 +324,7 @@ export function AdminTeam({ selfId }: { selfId: string | null }) {
                 <TableHeader>
                   <TableRow className="bg-muted/40 hover:bg-muted/40">
                     <TableHead className="text-[12px] font-bold uppercase tracking-wide">Person</TableHead>
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wide">Staff no.</TableHead>
                     <TableHead className="text-[12px] font-bold uppercase tracking-wide">Access</TableHead>
                     <TableHead className="text-[12px] font-bold uppercase tracking-wide">Added</TableHead>
                     <TableHead className="w-[1%]" />
@@ -362,6 +364,9 @@ export function AdminTeam({ selfId }: { selfId: string | null }) {
                               ) : null}
                             </span>
                           </span>
+                        </TableCell>
+                        <TableCell className="whitespace-nowrap font-mono text-[13px] font-semibold tabular-nums" data-testid="staff-number">
+                          {staffNo(member.staff_number) || "—"}
                         </TableCell>
                         <TableCell>
                           <RolePill role={member.role} label={LEVEL_LABEL[level]} />

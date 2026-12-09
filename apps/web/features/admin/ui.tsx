@@ -47,3 +47,8 @@ export function StatusPill({ value, className }: { value: string; className?: st
     </span>
   );
 }
+
+/** A staff number in groups of three, such as 565 737 782. */
+export function staffNo(value: number | null | undefined): string {
+  return value ? String(value).replace(/(\d{3})(?=\d)/g, "$1 ") : "";
+}

@@ -72,7 +72,7 @@ import { AdminPropertyAccounts } from "./property-accounts";
 import { AdminProLookup } from "./pro-lookup";
 import { AdminCities } from "./cities";
 import { AdminSignIn } from "./admin-signin";
-import { StatusPill, humanize } from "./ui";
+import { StatusPill, humanize, staffNo } from "./ui";
 
 type Row = Record<string, unknown>;
 
@@ -632,6 +632,14 @@ export function AdminPage() {
   });
 
   const isOwner = role.data === "admin";
+  const myNumber = useQuery({
+    queryKey: ["admin-my-number", auth.user?.id],
+    enabled: Boolean(role.data),
+    queryFn: async () => {
+      const { data } = await requireSupabase().from("app_roles").select("staff_number").eq("user_id", auth.user!.id).maybeSingle();
+      return (data?.staff_number as number | undefined) ?? null;
+    },
+  });
 
   // What this person may open, read from the saved access list. The database
   // enforces the same answer, so this menu and the refusal always agree.
@@ -841,7 +849,12 @@ export function AdminPage() {
           })}
         </nav>
         <div className="border-t border-border p-3">
-          <p className="truncate px-2 pb-2 text-[12.5px] text-muted-foreground">{auth.user?.email}</p>
+          <p className="truncate px-2 text-[12.5px] text-muted-foreground">{auth.user?.email}</p>
+          {myNumber.data ? (
+            <p className="px-2 pb-2 text-[12px] text-muted-foreground" data-testid="my-staff-number">
+              Staff no. <span className="font-mono font-semibold text-foreground/80">{staffNo(myNumber.data)}</span>
+            </p>
+          ) : <div className="pb-2" />}
           <Button variant="outline" className="w-full justify-start" onClick={() => void auth.signOut()}>
             <LogOut className="h-4 w-4" aria-hidden="true" />
             Sign out
