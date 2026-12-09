@@ -50,8 +50,8 @@ function levelOf(member: TeamMember): Level {
 const LEVEL_LABEL: Record<Level, string> = { owner: "Owner", manager: "Manager", staff: "Staff" };
 const LEVEL_HINT: Record<Level, string> = {
   owner: "Owner: full access, including who works here, subscriptions, mail and every account",
-  manager: "Manager: gives tasks to staff and plans their week, on the screens you switch on below",
-  staff: "Staff: exactly the screens you switch on below, and their own tasks",
+  manager: "Manager: the screens you switch on below",
+  staff: "Staff: exactly the screens you switch on below",
 };
 
 interface DirectoryAccount {
@@ -338,7 +338,7 @@ export function AdminTeam({ selfId }: { selfId: string | null }) {
                     const down: Level | null = level === "owner" ? "manager" : level === "manager" ? "staff" : null;
                     const upWarning =
                       up === "manager"
-                        ? `Are you sure? ${who} will become a manager. They will be able to give tasks to staff and plan their week.`
+                        ? `Are you sure? ${who} will become a manager. They keep the screens you have switched on for them.`
                         : `Are you sure? ${who} will become an owner, with full access to everything, including this team page.`;
                     return (
                       <TableRow key={member.user_id}>
