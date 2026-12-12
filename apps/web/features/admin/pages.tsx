@@ -632,7 +632,7 @@ export function AdminPage() {
   });
 
   const isOwner = role.data === "admin";
-  // The protected owner is the original founder. Any other owner is the second founder.
+  // The protected owner is the original founder. Any other owner is the co-founder.
   const protectedIds = useQuery({
     queryKey: ["admin-protected-owner-ids"],
     enabled: isOwner,
@@ -823,7 +823,7 @@ export function AdminPage() {
                 data-testid="founder-badge"
               >
                 <Star className="h-3 w-3" aria-hidden="true" />
-                {secondFounder ? "Second Founder of FixIt" : "Founder of FixIt"}
+                {secondFounder ? "Co-founder of FixIt" : "Founder of FixIt"}
               </p>
             ) : (
               <p
@@ -894,7 +894,7 @@ export function AdminPage() {
       {/* Content */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* The very top of the dashboard names the owners. The founder's band is gold,
-            the second founder's is silver. Staff see no band. */}
+            the co-founder's is silver. Staff see no band. */}
         {isOwner ? (
           <div
             className={cn(
@@ -904,7 +904,7 @@ export function AdminPage() {
             data-testid="founder-banner"
           >
             <Star className="h-3.5 w-3.5" aria-hidden="true" />
-            {secondFounder ? "Second Founder of FixIt" : "Founder of FixIt"}
+            {secondFounder ? "Co-founder of FixIt" : "Founder of FixIt"}
             <Star className="h-3.5 w-3.5" aria-hidden="true" />
           </div>
         ) : null}
@@ -915,7 +915,7 @@ export function AdminPage() {
             {isOwner ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-[#F5B942] px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-wide text-[#3A2A00]">
                 <Star className="h-3 w-3" aria-hidden="true" />
-                {secondFounder ? "Second Founder" : "Founder"}
+                {secondFounder ? "Co-founder" : "Founder"}
               </span>
             ) : (
               <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-wide text-foreground/70">
@@ -961,7 +961,7 @@ export function AdminPage() {
                 <p className="font-display text-base font-semibold text-[#3A2A00]">
                   Welcome back{founderName ? `, ${founderName}` : ""}. You built this{secondFounder ? " too" : ""}.
                 </p>
-                <p className="text-[12.5px] text-[#6B5200]">{secondFounder ? "Second Founder of FixIt" : "Founder of FixIt"}</p>
+                <p className="text-[12.5px] text-[#6B5200]">{secondFounder ? "Co-founder of FixIt" : "Founder of FixIt"}</p>
               </div>
             </div>
           ) : null}
