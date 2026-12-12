@@ -632,6 +632,17 @@ export function AdminPage() {
   });
 
   const isOwner = role.data === "admin";
+  // The protected owner is the original founder. Any other owner is the second founder.
+  const protectedIds = useQuery({
+    queryKey: ["admin-protected-owner-ids"],
+    enabled: isOwner,
+    queryFn: async () => {
+      const { data, error } = await requireSupabase().rpc("protected_owner_ids");
+      if (error) throw new Error(error.message);
+      return (data ?? []) as string[];
+    },
+  });
+  const secondFounder = isOwner && (protectedIds.data?.length ?? 0) > 0 && !protectedIds.data?.includes(auth.user?.id ?? "");
   const myNumber = useQuery({
     queryKey: ["admin-my-number", auth.user?.id],
     enabled: Boolean(role.data),
@@ -789,6 +800,9 @@ export function AdminPage() {
   const current = navigation[section] ?? navigation.overview;
   const resource = adminResources.find((item) => item.table === section);
   const hint = SECTION_HINT[section] ?? "Edit records directly; changes are live";
+  // The founder's first name for the welcome line; never the email address.
+  const meta = (auth.user?.user_metadata ?? {}) as Record<string, unknown>;
+  const founderName = typeof meta.full_name === "string" ? (meta.full_name.trim().split(/\s+/u)[0] ?? "") : "";
 
   const goTo = (key: string) => {
     if (!available.has(key)) return;
@@ -803,7 +817,22 @@ export function AdminPage() {
           <ShieldCheck className="h-6 w-6 text-accent" aria-hidden="true" />
           <div>
             <p className="font-display text-[15px] font-semibold leading-tight">FixIt Management</p>
-            <p className="text-[11.5px] text-[#9FB0C4]">{isOwner ? "Owner access" : "Staff access"}</p>
+            {isOwner ? (
+              <p
+                className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#F5B942] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[#3A2A00]"
+                data-testid="founder-badge"
+              >
+                <Star className="h-3 w-3" aria-hidden="true" />
+                {secondFounder ? "Second Founder of FixIt" : "Founder of FixIt"}
+              </p>
+            ) : (
+              <p
+                className="mt-1 inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white"
+                data-testid="assistant-badge"
+              >
+                Assistant
+              </p>
+            )}
           </div>
         </div>
         <nav className="flex flex-1 flex-col gap-1 overflow-y-auto p-3">
@@ -868,6 +897,16 @@ export function AdminPage() {
           <div className="flex items-center gap-2.5 lg:hidden">
             <ShieldCheck className="h-5 w-5 text-accent" aria-hidden="true" />
             <span className="font-display text-[15px] font-semibold">FixIt Management</span>
+            {isOwner ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#F5B942] px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-wide text-[#3A2A00]">
+                <Star className="h-3 w-3" aria-hidden="true" />
+                {secondFounder ? "Second Founder" : "Founder"}
+              </span>
+            ) : (
+              <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-wide text-foreground/70">
+                Assistant
+              </span>
+            )}
           </div>
           <div className="hidden lg:block">
             <h1 className="font-display text-xl font-semibold">{current?.label ?? "Dashboard"}</h1>
@@ -897,6 +936,20 @@ export function AdminPage() {
         </div>
 
         <main className="grid flex-1 content-start gap-6 p-5">
+          {section === "overview" && isOwner ? (
+            <div
+              className="flex items-center gap-3 rounded-xl border border-[#F5B942] bg-[#FFF8E6] px-5 py-4"
+              data-testid="founder-welcome"
+            >
+              <Star className="h-6 w-6 flex-none text-[#C98A00]" aria-hidden="true" />
+              <div>
+                <p className="font-display text-base font-semibold text-[#3A2A00]">
+                  Welcome back{founderName ? `, ${founderName}` : ""}. You built this{secondFounder ? " too" : ""}.
+                </p>
+                <p className="text-[12.5px] text-[#6B5200]">{secondFounder ? "Second Founder of FixIt" : "Founder of FixIt"}</p>
+              </div>
+            </div>
+          ) : null}
           {section === "overview" ? <AdminOverview onOpen={goTo} onGo={goTo} /> : null}
           {section === "subscriptions" && isOwner ? <AdminSubscriptions /> : null}
           {section === "lead_integrity" ? <AdminLeadIntegrity /> : null}
