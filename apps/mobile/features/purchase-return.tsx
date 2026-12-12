@@ -20,7 +20,7 @@ function StatusMark({ ready }: { ready: boolean }) {
 }
 
 /** Where checkout returns. Only the account's entitlements say whether the purchase went through. */
-export default function PurchaseSuccessPage({ edges }: { edges?: Edge[] }) {
+export default function PurchaseReturnPage({ edges }: { edges?: Edge[] }) {
   const { session } = useAuth();
   const { available, ownership, pending, error, visit } = usePlans();
   const ready = ownership.data.entitlements.length > 0;

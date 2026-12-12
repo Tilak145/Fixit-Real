@@ -15,9 +15,11 @@
       "package": "com.fixitls.app",
       "versionCode": 1,
       "allowBackup": false,
+      "googleServicesFile": "./google-services.json",
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
-        "android.permission.WRITE_EXTERNAL_STORAGE"
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.RECORD_AUDIO"
       ]
     },
     "web": {
@@ -26,17 +28,30 @@
     },
     "plugins": [
       "expo-router",
-      ["expo-notifications", { "defaultChannel": "leads" }],
+      [
+        "expo-notifications",
+        {
+          "defaultChannel": "leads"
+        }
+      ],
       [
         "expo-image-picker",
         {
           "photosPermission": "FixIt opens your photos only for the picture you choose to attach to a repair request.",
-          "cameraPermission": "FixIt opens the camera so you can photograph the problem you need fixed."
+          "cameraPermission": "FixIt opens the camera so you can photograph the problem you need fixed.",
+          "microphonePermission": false
         }
       ]
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "720c0f4d-5608-44f0-bd49-e1d252d1df13"
+      }
+    },
+    "owner": "tilak-team"
   }
 }

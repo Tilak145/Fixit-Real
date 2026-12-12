@@ -8,7 +8,13 @@
     },
     "production": {
       "autoIncrement": true,
-      "android": { "buildType": "app-bundle" }
+      "android": { "buildType": "app-bundle" },
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://kghmrjphvvgfcbllbsxe.supabase.co",
+        "EXPO_PUBLIC_SITE_URL": "https://www.fixitls.com",
+        "EXPO_PUBLIC_APP_SCHEME": "fixit",
+        "EXPO_PUBLIC_IN_TESTING": "false"
+      }
     }
   },
   "submit": { "production": {} }

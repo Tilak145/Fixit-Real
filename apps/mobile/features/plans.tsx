@@ -71,9 +71,9 @@ function SignedInPurchaseStatus() {
   return (
     <View className="items-center gap-3">
       <Text role="heading" className="text-center text-2xl font-semibold tracking-tight">
-        {ownership.isFetching ? 'Checking your purchase…' : ready ? 'Your access is ready' : 'Waiting for confirmation'}
+        {ownership.isFetching ? 'Checking your payment…' : ready ? 'Your plan is active' : 'Waiting for confirmation'}
       </Text>
-      <Text className="text-muted-foreground text-center">Your access updates when the payment is confirmed.</Text>
+      <Text className="text-muted-foreground text-center">Your plan updates as soon as the payment is confirmed. This can take a few seconds.</Text>
       {ownership.error ? <Text className="text-destructive text-center">{ownership.error.message}</Text> : null}
       <Button variant={ready ? 'outline' : 'default'} className="w-full" disabled={ownership.isFetching} onPress={() => void ownership.refetch()}>
         <Text>Check again</Text>
