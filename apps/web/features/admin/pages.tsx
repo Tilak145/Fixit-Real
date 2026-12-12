@@ -893,6 +893,21 @@ export function AdminPage() {
 
       {/* Content */}
       <div className="flex min-w-0 flex-1 flex-col">
+        {/* The very top of the dashboard names the owners. The founder's band is gold,
+            the second founder's is silver. Staff see no band. */}
+        {isOwner ? (
+          <div
+            className={cn(
+              "flex items-center justify-center gap-2 px-4 py-2 text-[12.5px] font-bold uppercase tracking-[0.14em]",
+              secondFounder ? "bg-[#DCE4F0] text-[#14233B]" : "bg-[#F5B942] text-[#3A2A00]",
+            )}
+            data-testid="founder-banner"
+          >
+            <Star className="h-3.5 w-3.5" aria-hidden="true" />
+            {secondFounder ? "Second Founder of FixIt" : "Founder of FixIt"}
+            <Star className="h-3.5 w-3.5" aria-hidden="true" />
+          </div>
+        ) : null}
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-5 py-4">
           <div className="flex items-center gap-2.5 lg:hidden">
             <ShieldCheck className="h-5 w-5 text-accent" aria-hidden="true" />
