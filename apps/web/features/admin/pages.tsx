@@ -800,9 +800,6 @@ export function AdminPage() {
   const current = navigation[section] ?? navigation.overview;
   const resource = adminResources.find((item) => item.table === section);
   const hint = SECTION_HINT[section] ?? "Edit records directly; changes are live";
-  // The founder's first name for the welcome line; never the email address.
-  const meta = (auth.user?.user_metadata ?? {}) as Record<string, unknown>;
-  const founderName = typeof meta.full_name === "string" ? (meta.full_name.trim().split(/\s+/u)[0] ?? "") : "";
 
   const goTo = (key: string) => {
     if (!available.has(key)) return;
@@ -893,21 +890,6 @@ export function AdminPage() {
 
       {/* Content */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* The very top of the dashboard names the owners. The founder's band is gold,
-            the co-founder's is silver. Staff see no band. */}
-        {isOwner ? (
-          <div
-            className={cn(
-              "flex items-center justify-center gap-2 px-4 py-2 text-[12.5px] font-bold uppercase tracking-[0.14em]",
-              secondFounder ? "bg-[#DCE4F0] text-[#14233B]" : "bg-[#F5B942] text-[#3A2A00]",
-            )}
-            data-testid="founder-banner"
-          >
-            <Star className="h-3.5 w-3.5" aria-hidden="true" />
-            {secondFounder ? "Co-founder of FixIt" : "Founder of FixIt"}
-            <Star className="h-3.5 w-3.5" aria-hidden="true" />
-          </div>
-        ) : null}
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-5 py-4">
           <div className="flex items-center gap-2.5 lg:hidden">
             <ShieldCheck className="h-5 w-5 text-accent" aria-hidden="true" />
@@ -951,20 +933,6 @@ export function AdminPage() {
         </div>
 
         <main className="grid flex-1 content-start gap-6 p-5">
-          {section === "overview" && isOwner ? (
-            <div
-              className="flex items-center gap-3 rounded-xl border border-[#F5B942] bg-[#FFF8E6] px-5 py-4"
-              data-testid="founder-welcome"
-            >
-              <Star className="h-6 w-6 flex-none text-[#C98A00]" aria-hidden="true" />
-              <div>
-                <p className="font-display text-base font-semibold text-[#3A2A00]">
-                  Welcome back{founderName ? `, ${founderName}` : ""}. You built this{secondFounder ? " too" : ""}.
-                </p>
-                <p className="text-[12.5px] text-[#6B5200]">{secondFounder ? "Co-founder of FixIt" : "Founder of FixIt"}</p>
-              </div>
-            </div>
-          ) : null}
           {section === "overview" ? <AdminOverview onOpen={goTo} onGo={goTo} /> : null}
           {section === "subscriptions" && isOwner ? <AdminSubscriptions /> : null}
           {section === "lead_integrity" ? <AdminLeadIntegrity /> : null}
