@@ -7,7 +7,7 @@
  * without a running app.
  */
 
-export type QuoteState = "none" | "sent" | "accepted" | "declined" | "withdrawn";
+export type QuoteState = "none" | "sent" | "accepted" | "declined" | "withdrawn" | "standby";
 
 export function quoteState(quote: { status: string } | null | undefined): QuoteState {
   if (!quote) return "none";
@@ -16,10 +16,21 @@ export function quoteState(quote: { status: string } | null | undefined): QuoteS
     case "accepted":
     case "declined":
     case "withdrawn":
+    case "standby":
       return quote.status;
     default:
       return "none";
   }
+}
+
+/** What a pro reads beside their own price while the customer has chosen someone else. */
+export const STANDBY_PRO_TEXT = "The customer has chosen another pro. You are still on the list.";
+export const STANDBY_PRO_HINT =
+  "If the customer changes their mind, your price is waiting for an answer again. You cannot see who was chosen, and the customer's contact details stay private.";
+
+/** Whether a pro may still change their own price while it is in this state. */
+export function proMayChangeQuote(status: string | null | undefined): boolean {
+  return status !== "accepted" && status !== "standby";
 }
 
 export interface ReleaseInput {

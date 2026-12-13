@@ -7,7 +7,7 @@ import { AlertTriangle, Check, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { VerifiedCheck } from "@/components/fixit/pro-card";
 import { formatCents } from "@/lib/commission";
-import { DECLINE_REASON_MAX, DECLINE_REASON_MIN, respondToQuote, type JobQuote } from "@/lib/fixit";
+import { DECLINE_REASON_MAX, DECLINE_REASON_MIN, respondToQuote, switchChosenPro, type JobQuote } from "@/lib/fixit";
 import {
   comparisonRows,
   quoteGaps,
@@ -20,12 +20,73 @@ const QUOTE_STATUS: Record<JobQuote["status"], string> = {
   accepted: "You accepted this",
   declined: "Not chosen",
   withdrawn: "Withdrawn",
+  standby: "On hold while you work with another pro",
 };
 
 function statusPillClass(status: JobQuote["status"]): string {
   if (status === "accepted") return "bg-[#E6F4EA] text-[#2E9E4F]";
   if (status === "sent") return "bg-[#FFF4E5] text-[#B26A00]";
+  if (status === "standby") return "bg-[#E9F1FB] text-primary";
   return "bg-muted text-muted-foreground";
+}
+
+/**
+ * The way back for a customer who has chosen a pro and changed their mind. It
+ * asks first, because the pro they chose loses the contact details and the chat.
+ */
+function SwitchPro({ quote }: { quote: JobQuote }) {
+  const queryClient = useQueryClient();
+  const [asking, setAsking] = useState(false);
+  const switching = useMutation({
+    mutationFn: () => switchChosenPro(quote.quote_request_id),
+    onSuccess: async () => {
+      setAsking(false);
+      await queryClient.invalidateQueries({ queryKey: ["my-requests"] });
+    },
+  });
+  const name = quote.provider_name ?? "this pro";
+  if (!asking) {
+    return (
+      <div className="mt-3">
+        <Button size="sm" variant="outline" onClick={() => setAsking(true)} data-testid="switch-pro">
+          Choose a different pro instead
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <div
+      className="mt-3 rounded-md border border-border bg-background p-3 text-[13px]"
+      role="alertdialog"
+      aria-label="Choose a different pro"
+      data-testid="switch-pro-confirm"
+    >
+      <p className="font-bold">Stop working with {name}?</p>
+      <p className="mt-1 text-muted-foreground">
+        {name} will lose your phone number, email, address and the chat, and any visit booked with them is cancelled.
+        The other pros who sent prices go back on your list, and you can choose one of them.
+      </p>
+      {switching.isError ? (
+        <p role="alert" className="mt-1 text-destructive">
+          {(switching.error as Error).message}
+        </p>
+      ) : null}
+      <div className="mt-2 flex flex-wrap gap-2">
+        <Button
+          size="sm"
+          variant="destructive"
+          disabled={switching.isPending}
+          onClick={() => switching.mutate()}
+          data-testid="confirm-switch-pro"
+        >
+          {switching.isPending ? "Saving…" : "Yes, choose a different pro"}
+        </Button>
+        <Button size="sm" variant="outline" disabled={switching.isPending} onClick={() => setAsking(false)}>
+          Keep {name}
+        </Button>
+      </div>
+    </div>
+  );
 }
 
 /** The parts of one price, shown as a small table rather than prose. */
@@ -285,6 +346,7 @@ export function QuoteComparison({
           </div>
         ) : null}
         {declineForm}
+        {canRespond && quote.status === "accepted" ? <SwitchPro quote={quote} /> : null}
         {respond.isError && !declining ? (
           <p role="alert" className="mt-2 text-[12.5px] text-destructive">
             {(respond.error as Error).message}
@@ -297,6 +359,7 @@ export function QuoteComparison({
   // The comparison itself. It scrolls sideways on a phone rather than crushing
   // the columns, because a comparison nobody can read is not a comparison.
   const rows = comparisonRows(quotes, formatCents, now);
+  const chosen = quotes.find((quote) => quote.status === "accepted") ?? null;
   return (
     <div className="mt-3">
       <p className="mb-2 flex items-center gap-1.5 text-[12.5px] font-bold text-foreground/80">
@@ -399,6 +462,10 @@ export function QuoteComparison({
                     <span className="flex items-center gap-1.5 text-[12.5px] font-bold text-[#2E9E4F]">
                       <Check className="h-3.5 w-3.5" aria-hidden="true" /> Chosen
                     </span>
+                  ) : quote.status === "standby" ? (
+                    <span className="block text-[12.5px] text-muted-foreground">
+                      On hold. Still on your list if you change your mind.
+                    </span>
                   ) : (
                     <span className="block text-[12.5px] text-muted-foreground">
                       Not chosen
@@ -414,11 +481,13 @@ export function QuoteComparison({
         </table>
       </div>
       {declineForm}
+      {canRespond && chosen ? <SwitchPro quote={chosen} /> : null}
       <p className="mt-2 flex items-start gap-1.5 text-[12px] text-muted-foreground">
         <AlertTriangle className="mt-0.5 h-3 w-3 flex-none text-accent" aria-hidden="true" />
         <span>
-          A row marked “differs” is where the quotes are not the same offer. Accepting one closes the
-          others and releases your contact details to that professional.
+          A row marked “differs” is where the quotes are not the same offer. Accepting one puts the
+          others on hold and releases your contact details to that professional only. You can change your mind
+          and choose again.
         </span>
       </p>
       {respond.isError && !declining ? (

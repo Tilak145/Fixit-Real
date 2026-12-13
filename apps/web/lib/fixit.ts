@@ -383,7 +383,7 @@ export async function getRequestMedia(
   return result;
 }
 
-export type QuoteStatus = "sent" | "accepted" | "declined" | "withdrawn";
+export type QuoteStatus = "sent" | "accepted" | "declined" | "withdrawn" | "standby";
 
 /**
  * The price a professional offered on one request. Contact details are not
@@ -528,6 +528,18 @@ export async function respondToQuote(input: {
     )
     .eq("id", input.quoteId)
     .eq("status", "sent");
+  if (error) throw new Error(error.message);
+}
+
+/**
+ * The customer changes their mind about the pro they chose. The pro they chose
+ * loses the contact details and the chat, and the pros who were on standby are
+ * waiting for an answer again. The database does all of it in one step.
+ */
+export async function switchChosenPro(requestId: string): Promise<void> {
+  const supabase = getSupabase();
+  if (!supabase) throw new Error("Quoting is not connected yet.");
+  const { error } = await supabase.rpc("switch_chosen_pro", { p_request: requestId });
   if (error) throw new Error(error.message);
 }
 

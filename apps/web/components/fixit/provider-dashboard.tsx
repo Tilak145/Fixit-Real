@@ -61,9 +61,17 @@ import {
 import { QuoteComposer } from "@/components/fixit/quote-form";
 import { formatCents } from "@/lib/commission";
 import { summarizeEarnings, type AcceptedQuote, type CompletedJob } from "@/lib/earnings";
-import { contactDetailsReleased, quoteState } from "@/lib/quote-release";
+import {
+  STANDBY_PRO_HINT,
+  STANDBY_PRO_TEXT,
+  contactDetailsReleased,
+  proMayChangeQuote,
+  quoteState,
+} from "@/lib/quote-release";
 import { estimateJob, formatEstimateRange } from "@/lib/fixit-estimate";
 import { AvailabilityCalendar } from "@/components/fixit/availability-calendar";
+import { VisitCalendar } from "@/components/fixit/visit-calendar";
+import { suggestVisitSlot, toDateTimeLocalValue } from "@/lib/visit-slots";
 import { isOpenAt, nextOpening, formatMinute } from "@/lib/fixit-availability";
 import { getMyAvailability, setAcceptingWork, listQuoteResponseNews, markQuoteResponsesSeen } from "@/lib/fixit";
 import { useUnreadMessages } from "@/lib/unread-messages";
@@ -349,6 +357,18 @@ function ContactDetails({ label, phone, email, address }: { label: string; phone
  * beside the declined quote so the next price answers the actual objection.
  * Quotes declined before reasons were collected have none, and say nothing.
  */
+/** Beside a price the customer has put on hold because they chose another pro. */
+function StandbyNote({ amount }: { amount: string }) {
+  return (
+    <span className="flex max-w-[460px] flex-col gap-1" data-testid="standby-note">
+      <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[#E9F1FB] px-2.5 py-1 text-[11.5px] font-bold text-primary">
+        On standby · {amount} · {STANDBY_PRO_TEXT}
+      </span>
+      <span className="text-[11.5px] text-muted-foreground">{STANDBY_PRO_HINT}</span>
+    </span>
+  );
+}
+
 function DeclineReason({ reason }: { reason?: string | null }) {
   if (!reason) return null;
   return (
@@ -1387,6 +1407,8 @@ export function ProviderDashboard() {
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF4E5] px-2.5 py-1 text-[11.5px] font-bold text-[#B26A00]">
                   Quote sent · {formatCents(quote!.amount_cents)} · waiting on the customer
                 </span>
+              ) : quoteStatus === "standby" ? (
+                <StandbyNote amount={formatCents(quote!.amount_cents)} />
               ) : quoteStatus === "accepted" ? (
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6F4EA] px-2.5 py-1 text-[11.5px] font-bold text-[#2E9E4F]">
                   Quote accepted · {formatCents(quote!.amount_cents)} · contact details below
@@ -1409,15 +1431,17 @@ export function ProviderDashboard() {
                   No quote yet · send a price to unlock contact details
                 </span>
               )}
-              <button
-                onClick={() => {
-                  setQuoteFor(l);
-                  setActionError(null);
-                }}
-                className="rounded-md border border-primary px-3 py-1.5 text-[12.5px] font-bold text-primary hover:bg-[#E9F1FB]"
-              >
-                {quote ? "Change quote" : "Send quote"}
-              </button>
+              {proMayChangeQuote(quote?.status) ? (
+                <button
+                  onClick={() => {
+                    setQuoteFor(l);
+                    setActionError(null);
+                  }}
+                  className="rounded-md border border-primary px-3 py-1.5 text-[12.5px] font-bold text-primary hover:bg-[#E9F1FB]"
+                >
+                  {quote ? "Change quote" : "Send quote"}
+                </button>
+              ) : null}
               {!l.disputed ? (
                 <button
                   onClick={() => {
@@ -1475,7 +1499,14 @@ export function ProviderDashboard() {
             <button
               onClick={() => {
                 setScheduleFor(l);
-                setScheduleAt("");
+                // Fill in the next free time inside the pro's working hours that
+                // does not clash with a visit they already have. They confirm it.
+                const slot = suggestVisitSlot(
+                  myAvailability.data?.windows ?? [],
+                  appointments.data ?? [],
+                  new Date(),
+                );
+                setScheduleAt(slot ? toDateTimeLocalValue(slot) : "");
                 setScheduleNotes("");
                 setActionError(null);
               }}
@@ -1510,6 +1541,8 @@ export function ProviderDashboard() {
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFF4E5] px-2.5 py-1 text-[11.5px] font-bold text-[#B26A00]">
                 Quote sent · {formatCents(quote!.amount_cents)} · waiting on the customer
               </span>
+            ) : quoteStatus === "standby" ? (
+              <StandbyNote amount={formatCents(quote!.amount_cents)} />
             ) : quoteStatus === "accepted" ? (
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#E6F4EA] px-2.5 py-1 text-[11.5px] font-bold text-[#2E9E4F]">
                 Quote accepted · {formatCents(quote!.amount_cents)}
@@ -1524,7 +1557,7 @@ export function ProviderDashboard() {
             ) : null}
             {fullJobs.data?.includes(l.id) && quoteStatus !== "sent" ? (
               <span className="text-[11.5px] font-bold text-muted-foreground">4 prices already sent · no place left</span>
-            ) : (
+            ) : !proMayChangeQuote(quote?.status) ? null : (
               <button
                 onClick={() => {
                   setQuoteFor({ ...l, quote: l.quote ?? null });
@@ -2464,6 +2497,9 @@ export function ProviderDashboard() {
           {section === "jobs" && (
             <div className="space-y-5">
               <NoShowsAboutMe />
+              <Panel title="My Calendar">
+                <VisitCalendar visits={appointments.data ?? []} />
+              </Panel>
               <Panel title="Upcoming Appointments">
                 {appointments.isLoading ? (
                   <p className="text-sm text-muted-foreground">Loading appointments…</p>
@@ -3097,6 +3133,9 @@ export function ProviderDashboard() {
                 onChange={(event) => setScheduleAt(event.target.value)}
                 className="mb-2 h-11 w-full rounded-md border border-input bg-input px-3.5 text-sm outline-none ring-ring focus:ring-2"
               />
+              <p className="mb-3 text-[12px] text-muted-foreground" data-testid="visit-suggestion-hint">
+                Filled in with your next free time inside your working hours. Change it if another time suits you.
+              </p>
               {(() => {
                 // A visit outside the pro's own hours is allowed, but they
                 // should not be surprised by it later.

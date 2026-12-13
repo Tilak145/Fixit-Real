@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { contactDetailsReleased, quoteState } from "./quote-release.ts";
+import { STANDBY_PRO_TEXT, contactDetailsReleased, proMayChangeQuote, quoteState } from "./quote-release.ts";
 
 test("contact details stay locked until the customer accepts a quote", () => {
   assert.equal(contactDetailsReleased({ status: "sent" }), false);
@@ -29,4 +29,24 @@ test("the quote state reads as one of the four the product uses", () => {
   assert.equal(quoteState({ status: "sent" }), "sent");
   assert.equal(quoteState({ status: "accepted" }), "accepted");
   assert.equal(quoteState({ status: "declined" }), "declined");
+});
+
+test("a pro on standby never sees the customer's contact details", () => {
+  assert.equal(quoteState({ status: "standby" }), "standby");
+  assert.equal(contactDetailsReleased({ status: "standby" }), false);
+});
+
+test("a pro on standby is told they are still on the list, and cannot change the price", () => {
+  assert.match(STANDBY_PRO_TEXT, /chosen another pro/);
+  assert.match(STANDBY_PRO_TEXT, /still on the list/);
+  assert.equal(proMayChangeQuote("standby"), false);
+  assert.equal(proMayChangeQuote("accepted"), false);
+  assert.equal(proMayChangeQuote("sent"), true);
+  assert.equal(proMayChangeQuote("declined"), true);
+  assert.equal(proMayChangeQuote(undefined), true);
+});
+
+test("contact access follows the choice: the first pro loses it when the quote is no longer accepted", () => {
+  assert.equal(contactDetailsReleased({ status: "accepted" }), true);
+  assert.equal(contactDetailsReleased({ status: "declined" }), false);
 });
