@@ -15,6 +15,65 @@ import {
   type AvailabilityWindow,
 } from "@/lib/fixit-availability";
 
+const TRACK_START = 6 * 60; // the bars show 6 AM to 10 PM
+const TRACK_END = 22 * 60;
+
+/**
+ * The week at a glance, for the Overview. It only reads: each day has a bar
+ * showing when the pro works, and the hours beside it. Changing them happens on
+ * the Availability page, which the panel's own link opens.
+ */
+export function AvailabilitySummary() {
+  const availability = useQuery({ queryKey: ["my-availability"], queryFn: getMyAvailability });
+  if (availability.isPending) return <p className="text-sm text-muted-foreground">Loading your hours…</p>;
+  if (availability.isError) {
+    return <p className="text-sm text-destructive">We could not load your hours. Refresh to try again.</p>;
+  }
+  const windows = availability.data?.windows ?? [];
+  const grid = weekGrid(windows);
+  const openNow = isOpenAt(windows, new Date());
+  const emergency = availability.data?.acceptsEmergency ?? false;
+  const span = TRACK_END - TRACK_START;
+  return (
+    <div data-testid="availability-summary">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-[13px] font-semibold text-foreground/80">{describeWeek(windows)}</span>
+        <span
+          className={
+            "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-bold " +
+            (openNow ? "bg-[#E6F4EA] text-[#2E9E4F]" : "bg-muted text-muted-foreground")
+          }
+        >
+          <span className={"h-1.5 w-1.5 rounded-full " + (openNow ? "bg-[#2E9E4F]" : "bg-muted-foreground/60")} />
+          {openNow ? "Open now" : "Closed now"}
+        </span>
+      </div>
+      <ul className="mt-3 space-y-1.5">
+        {grid.map((day) => {
+          const w = day.window;
+          const left = w ? Math.max(0, Math.min(100, ((w.startMinute - TRACK_START) / span) * 100)) : 0;
+          const width = w ? Math.max(2, Math.min(100 - left, ((w.endMinute - w.startMinute) / span) * 100)) : 0;
+          return (
+            <li key={day.weekday} className="grid grid-cols-[44px_1fr_auto] items-center gap-3 text-[12.5px]">
+              <span className="font-bold text-foreground/80">{day.short}</span>
+              <span className="relative h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                {w ? <span className="absolute inset-y-0 rounded-full bg-primary/80" style={{ left: left + "%", width: width + "%" }} /> : null}
+              </span>
+              <span className={"min-w-[132px] text-right tabular-nums " + (w ? "text-foreground/80" : "text-muted-foreground")}>
+                {w ? formatMinute(w.startMinute) + " – " + formatMinute(w.endMinute) : "Closed"}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="mt-3 flex items-center gap-2 border-t border-border pt-3 text-[12.5px] text-muted-foreground">
+        <AlertTriangle className={"h-3.5 w-3.5 " + (emergency ? "text-[#C0392B]" : "text-muted-foreground/60")} aria-hidden="true" />
+        {emergency ? "Emergency requests: on" : "Emergency requests: off"}
+      </div>
+    </div>
+  );
+}
+
 /**
  * The professional's week, edited as a calendar: for each day, whether they
  * work and between which hours. Saving the week is also what controls whether

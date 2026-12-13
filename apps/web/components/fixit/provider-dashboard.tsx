@@ -72,7 +72,7 @@ import {
   quoteState,
 } from "@/lib/quote-release";
 import { estimateJob, formatEstimateRange } from "@/lib/fixit-estimate";
-import { AvailabilityCalendar } from "@/components/fixit/availability-calendar";
+import { AvailabilityCalendar, AvailabilitySummary } from "@/components/fixit/availability-calendar";
 import { VisitCalendar } from "@/components/fixit/visit-calendar";
 import { suggestVisitSlot, toDateTimeLocalValue } from "@/lib/visit-slots";
 import { isOpenAt, nextOpening, formatMinute } from "@/lib/fixit-availability";
@@ -2156,7 +2156,7 @@ export function ProviderDashboard() {
                       </button>
                     }
                   >
-                    <AvailabilityCalendar compact />
+                    <AvailabilitySummary />
                   </Panel>
                 </div>
 
