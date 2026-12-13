@@ -1939,51 +1939,55 @@ export function ProviderDashboard() {
                             go: () => setSection("jobs"),
                           };
                 return (
-                  <section className="mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-secondary via-[#123F78] to-primary p-6 text-white shadow-md sm:p-8">
-                    <div className="flex flex-wrap items-end justify-between gap-6">
-                      <div className="min-w-0 max-w-[640px]">
-                        <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-white/70">
+                  <section className="relative mb-5 overflow-hidden rounded-2xl bg-gradient-to-br from-secondary via-[#123F78] to-primary px-5 py-4 text-white shadow-sm sm:px-6 sm:py-5">
+                    <span aria-hidden="true" className="pointer-events-none absolute -right-12 -top-16 h-44 w-44 rounded-full bg-white/[0.06]" />
+                    <span aria-hidden="true" className="pointer-events-none absolute -bottom-20 right-24 h-40 w-40 rounded-full bg-white/[0.04]" />
+                    <div className="relative flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+                      <div className="min-w-0 flex-1 basis-[280px]">
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-white/65">
                           {new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
                         </p>
-                        <h1 className="mt-2 font-display text-[26px] font-bold leading-tight tracking-[-0.02em] sm:text-[32px]">
+                        <h1 className="mt-1 line-clamp-2 font-display text-[20px] font-bold leading-tight tracking-[-0.01em] sm:text-[24px]">
                           {greeting}, {pro.business_name}
                         </h1>
-                        <p className="mt-2 text-[15px] leading-relaxed text-white/85">{focus.text}</p>
-                        <div className="mt-5 flex flex-wrap items-center gap-3">
+                        <p className="mt-1 text-[13.5px] leading-snug text-white/80">{focus.text}</p>
+                      </div>
+                      <div className="flex flex-col items-start gap-2.5 sm:items-end">
+                        <div className="flex flex-wrap gap-1.5 text-[11px] font-bold">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1">
+                            <Crown className="h-3 w-3 text-[#F59A3D]" aria-hidden="true" />
+                            {PLAN_LABELS[pro.plan] ?? pro.plan}
+                          </span>
+                          <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1">
+                            <Star className="h-3 w-3 text-[#F5C26B]" aria-hidden="true" />
+                            {stats.reviewCount > 0 ? `${stats.rating.toFixed(1)} · ${stats.reviewCount} reviews` : "No reviews yet"}
+                          </span>
+                          <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1">
+                            <MapPin className="h-3 w-3" aria-hidden="true" />
+                            {areas.data?.[0] ?? "Akron, OH"}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
                           <button
                             type="button"
                             onClick={focus.go}
-                            className="inline-flex h-11 items-center gap-2 rounded-xl bg-accent px-5 text-[14px] font-bold text-accent-foreground shadow-sm transition hover:bg-accent/90"
+                            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-accent px-4 text-[13px] font-bold text-accent-foreground shadow-sm transition hover:bg-accent/90"
                           >
                             {focus.cta}
-                            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
                           <button
                             type="button"
                             onClick={() => setSection("messages")}
-                            className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 text-[14px] font-bold text-white transition hover:bg-white/20"
+                            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-3.5 text-[13px] font-bold text-white transition hover:bg-white/20"
                           >
-                            <MessagesSquare className="h-4 w-4" aria-hidden="true" />
+                            <MessagesSquare className="h-3.5 w-3.5" aria-hidden="true" />
                             Messages
                             {stats.booked > 0 ? (
-                              <span className="rounded-full bg-white/20 px-2 py-0.5 text-[11.5px]">{stats.booked}</span>
+                              <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[11px]">{stats.booked}</span>
                             ) : null}
                           </button>
                         </div>
-                      </div>
-                      <div className="flex flex-wrap gap-2 text-[12px] font-bold">
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5">
-                          <Crown className="h-3.5 w-3.5 text-[#F59A3D]" aria-hidden="true" />
-                          {PLAN_LABELS[pro.plan] ?? pro.plan}
-                        </span>
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5">
-                          <Star className="h-3.5 w-3.5 text-[#F5C26B]" aria-hidden="true" />
-                          {stats.reviewCount > 0 ? `${stats.rating.toFixed(1)} · ${stats.reviewCount} reviews` : "No reviews yet"}
-                        </span>
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5">
-                          <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                          {areas.data?.[0] ?? "Akron, OH"}
-                        </span>
                       </div>
                     </div>
                   </section>
