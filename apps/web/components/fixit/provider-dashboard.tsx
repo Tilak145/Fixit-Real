@@ -1718,7 +1718,11 @@ export function ProviderDashboard() {
                         ? "bg-[#FFF4E5] text-[#B26A00]"
                         : "bg-muted text-muted-foreground")
                   }
-                  title="How customers see you right now"
+                  title={
+                    state === "open-later"
+                      ? "Outside your working hours: new-job alerts wait until you open. Emergency alerts still reach you if you turned them on."
+                      : "How customers see you right now"
+                  }
                 >
                   <span
                     className={

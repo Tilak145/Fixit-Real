@@ -254,6 +254,11 @@ export function AvailabilityCalendar({ compact = false }: { compact?: boolean })
         </span>
       </label>
 
+      <p className="rounded-md bg-muted/50 px-3.5 py-2.5 text-[12.5px] text-muted-foreground" data-testid="hours-alert-note">
+        New-job alerts by email and phone only arrive while you are inside these hours. Emergency alerts still reach
+        you at any hour if you turn on emergency requests above. Leave every day off and you are alerted at any time.
+      </p>
+
       <p className="rounded-md bg-muted/50 px-3.5 py-2.5 text-[12.5px] text-muted-foreground">
         Need to stop new leads today without changing your week? Use{" "}
         <strong className="font-bold text-foreground/80">Pause new leads</strong> at the top of the
