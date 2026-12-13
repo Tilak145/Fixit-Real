@@ -1,4 +1,4 @@
-import { Linking, Pressable, View } from 'react-native';
+import { Linking, Pressable, Share, View } from 'react-native';
 import { router } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell, CalendarClock, ChevronRight, Receipt } from 'lucide-react-native';
@@ -17,7 +17,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Icon } from '@/components/ui/icon';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
-import { categoryName, formatCents } from '@/lib/fixit';
+import { categoryName, formatCents, getMyInviteSummary } from '@/lib/fixit';
+import { inviteMessage, inviteProgress, monthsLine } from '@/lib/invites';
 import { config } from '@/lib/config';
 import {
   getAcceptingWork,
@@ -142,12 +143,41 @@ function QuoteRow({ lead }: { lead: BusinessLead }) {
             <Text className="text-[14px] font-semibold">
               {categoryName(lead.category_slug)} · {lead.customer_name}
             </Text>
-            <Text className="text-muted-foreground text-[12.5px]">{lead.city} · waiting on the homeowner to choose</Text>
+            <Text className="text-muted-foreground text-[12.5px]">
+              {lead.city} · {lead.quote?.status === 'standby' ? 'on standby: the customer chose another pro' : 'waiting on the homeowner to choose'}
+            </Text>
           </View>
           <Text className="text-[15px] font-semibold tabular-nums">{formatCents(lead.quote?.amount_cents ?? 0)}</Text>
         </CardContent>
       </Card>
     </Pressable>
+  );
+}
+
+/** A pro's own invite code, and how far they are toward a free month. */
+function InvitePanel() {
+  const summary = useQuery({ queryKey: ['my-invites'], queryFn: getMyInviteSummary, staleTime: 60_000 });
+  if (summary.isPending) return null;
+  if (summary.isError || !summary.data) return null;
+  const s = summary.data;
+  const progress = inviteProgress(s);
+  const months = monthsLine(s);
+  return (
+    <View className="border-border bg-card gap-2 rounded-2xl border p-4">
+      <Text className="text-[15px] font-semibold">Invite pros, earn free months</Text>
+      <Text className="text-muted-foreground text-[12.5px] leading-5">
+        Give another pro your code. When they finish their first job through FixIt, it counts.
+      </Text>
+      <Text selectable className="text-primary font-display text-[20px] font-bold tracking-wider">{s.code}</Text>
+      <Text className="text-[13px] font-semibold">{progress.toward + ' of ' + progress.of + ' · free months earned: ' + s.months_earned + ' of ' + s.months_cap}</Text>
+      <Text className="text-muted-foreground text-[12.5px] leading-5">{progress.headline}</Text>
+      {months ? <Text className="text-[12.5px] font-semibold text-[#2E9E4F]">{months}</Text> : null}
+      <Button
+        variant="outline"
+        onPress={() => void Share.share({ message: inviteMessage(s.code, config.siteUrl) })}>
+        <Text>Share my code</Text>
+      </Button>
+    </View>
   );
 }
 
@@ -272,6 +302,7 @@ function BusinessDashboard() {
       <AdminNotices providerId={pro.id} />
       <PhoneAlerts userId={userId} />
       <WorkSwitch userId={userId} />
+      <InvitePanel />
       <HoursEditor userId={userId} />
       <CoverageEditor providerId={pro.id} plan={pro.plan} />
 

@@ -16,6 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { Textarea } from '@/components/ui/textarea';
 import { categoryName, formatCents } from '@/lib/fixit';
+import { STANDBY_PRO_HINT, STANDBY_PRO_TEXT } from '@/lib/quote-standby';
 import { formatBudgetRange } from '@/lib/budget';
 import {
   getMyBusiness,
@@ -288,6 +289,8 @@ function LeadDetail() {
   }
   const pro = business.data;
   const accepted = lead.quote?.status === 'accepted';
+  // The customer chose another pro. This price is waiting, not lost.
+  const standby = lead.quote?.status === 'standby';
   const lost = locked === lead.id || lead.quote?.status === 'declined';
   const closed = lead.status === 'completed' || lead.status === 'cancelled' || accepted;
   const emergency = Boolean(lead.is_emergency);
@@ -300,7 +303,7 @@ function LeadDetail() {
             <Text className="text-base font-semibold">{categoryName(lead.category_slug)}</Text>
             {emergency ? <Badge variant="destructive"><Text className="text-[11px]">Emergency</Text></Badge> : null}
             {lead.quote && !lost ? (
-              <Badge variant="secondary"><Text className="text-[11px]">Price sent</Text></Badge>
+              <Badge variant="secondary"><Text className="text-[11px]">{standby ? 'On standby' : 'Price sent'}</Text></Badge>
             ) : null}
           </View>
           <JobDetails description={lead.description} />
@@ -344,7 +347,7 @@ function LeadDetail() {
           <View className="flex-1">
             <Text className="text-[13px] font-semibold">Price in leads matching request</Text>
             <Text className="text-muted-foreground text-[12px]">
-              Sent — the homeowner can accept it now.
+              {standby ? STANDBY_PRO_TEXT : 'Sent — the homeowner can accept it now.'}
             </Text>
           </View>
           <Text className="text-[16px] font-semibold tabular-nums">{formatCents(lead.quote.amount_cents)}</Text>
@@ -363,6 +366,13 @@ function LeadDetail() {
                 {lead.quote.decline_reason}
               </Text>
             ) : null}
+          </CardContent>
+        </Card>
+      ) : standby ? (
+        <Card className="py-5">
+          <CardContent className="gap-2 px-5">
+            <Text className="text-[14px] font-semibold">{STANDBY_PRO_TEXT}</Text>
+            <Text className="text-muted-foreground text-sm leading-5">{STANDBY_PRO_HINT}</Text>
           </CardContent>
         </Card>
       ) : closed && !accepted ? (
