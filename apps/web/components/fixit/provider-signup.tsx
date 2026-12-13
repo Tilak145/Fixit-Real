@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, Clock, ShieldCheck, Users } from "lucide-react";
@@ -130,6 +130,17 @@ export function ProviderSignUpForm({
   const [error, setError] = useState<string | null>(null);
   const [confirmationEmail, setConfirmationEmail] = useState<string | null>(null);
   const [email, setEmail] = useState("");
+
+  // A shared link carries the code (?invite=FIX-ABC123). It is kept for the
+  // onboarding step, where the business is created and the code is used.
+  useEffect(() => {
+    try {
+      const code = new URLSearchParams(window.location.search).get("invite");
+      if (code) window.sessionStorage.setItem("fixit.pro.inviteCode", code.trim().toUpperCase().slice(0, 32));
+    } catch {
+      /* Private browsing refuses storage; the code can be typed in onboarding. */
+    }
+  }, []);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

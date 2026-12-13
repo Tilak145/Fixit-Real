@@ -1,6 +1,7 @@
 import { getSupabase } from "@/lib/supabase";
 import type { AvailabilityWindow, ProviderAvailability } from "@/lib/fixit-availability";
 import type { AvailabilityFacts } from "@/lib/fixit-live-availability";
+import { normalizeInviteCode, type InviteSummary } from "@/lib/invites";
 
 /**
  * Shapes and client-safe reads for the FixIt marketplace. A component marked
@@ -1064,4 +1065,60 @@ export async function saveMyAvailability(input: ProviderAvailability): Promise<v
     })),
   );
   if (insertError) throw new Error(insertError.message);
+}
+
+// ---------------------------------------------------------------------------
+// Pros inviting pros. The rules are in the database; these only ask it.
+// ---------------------------------------------------------------------------
+
+export async function getMyInviteSummary(): Promise<InviteSummary> {
+  const supabase = getSupabase();
+  if (!supabase) throw new Error("Invites are not connected yet.");
+  const { data, error } = await supabase.rpc("my_invite_summary");
+  if (error) throw new Error(error.message);
+  return data as InviteSummary;
+}
+
+/** A new pro enters the code they were given. The database refuses a bad one. */
+export async function redeemInviteCode(code: string): Promise<void> {
+  const supabase = getSupabase();
+  if (!supabase) throw new Error("Invites are not connected yet.");
+  const { error } = await supabase.rpc("use_invite_code", { p_code: normalizeInviteCode(code) });
+  if (error) throw new Error(error.message);
+}
+
+export interface AdminInvites {
+  special_codes: Array<{ code: string; label: string | null; active: boolean; used: number }>;
+  invites: Array<{
+    id: string;
+    code: string;
+    inviter: string | null;
+    invited: string;
+    joined_at: string;
+    qualified_at: string | null;
+    revoked_at: string | null;
+  }>;
+  to_credit: Array<{ business: string; months: number }>;
+}
+
+export async function getAdminInvites(): Promise<AdminInvites> {
+  const supabase = getSupabase();
+  if (!supabase) throw new Error("Invites are not connected yet.");
+  const { data, error } = await supabase.rpc("admin_invites");
+  if (error) throw new Error(error.message);
+  return data as AdminInvites;
+}
+
+export async function createSpecialInviteCode(code: string, label: string): Promise<void> {
+  const supabase = getSupabase();
+  if (!supabase) throw new Error("Invites are not connected yet.");
+  const { error } = await supabase.rpc("admin_create_invite_code", { p_code: code, p_label: label });
+  if (error) throw new Error(error.message);
+}
+
+export async function revokeInvite(id: string): Promise<void> {
+  const supabase = getSupabase();
+  if (!supabase) throw new Error("Invites are not connected yet.");
+  const { error } = await supabase.rpc("admin_revoke_invite", { p_invite: id });
+  if (error) throw new Error(error.message);
 }

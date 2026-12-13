@@ -62,6 +62,7 @@ import { QuoteComposer } from "@/components/fixit/quote-form";
 import { formatCents } from "@/lib/commission";
 import { summarizeEarnings, type AcceptedQuote, type CompletedJob } from "@/lib/earnings";
 import { GrowthPanel } from "@/components/fixit/growth-panel";
+import { InvitePanel } from "@/components/fixit/invite-panel";
 import { summarizeGrowth, type GrowthQuote } from "@/lib/growth";
 import {
   STANDBY_PRO_HINT,
@@ -2243,6 +2244,10 @@ export function ProviderDashboard() {
                         {growth.isError ? "Your growth could not be loaded right now." : "Loading…"}
                       </p>
                     )}
+                  </Panel>
+
+                  <Panel title="Invite pros, earn free months">
+                    <InvitePanel />
                   </Panel>
 
                   <Panel
