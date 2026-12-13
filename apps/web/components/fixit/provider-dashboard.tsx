@@ -61,6 +61,8 @@ import {
 import { QuoteComposer } from "@/components/fixit/quote-form";
 import { formatCents } from "@/lib/commission";
 import { summarizeEarnings, type AcceptedQuote, type CompletedJob } from "@/lib/earnings";
+import { GrowthPanel } from "@/components/fixit/growth-panel";
+import { summarizeGrowth, type GrowthQuote } from "@/lib/growth";
 import {
   STANDBY_PRO_HINT,
   STANDBY_PRO_TEXT,
@@ -901,6 +903,26 @@ export function ProviderDashboard() {
       return summarizeEarnings((accepted ?? []) as AcceptedQuote[], (jobs ?? []) as CompletedJob[], new Date());
     },
     refetchInterval: 60_000,
+  });
+
+  // How the business is moving: this pro's own quotes, month by month. Row Level
+  // Security returns only their rows.
+  const growth = useQuery({
+    queryKey: ["my-growth", provider.data?.id],
+    enabled: !!provider.data,
+    queryFn: async () => {
+      const supabase = requireSupabase();
+      const { data, error } = await supabase
+        .from("quotes")
+        .select("status,amount_cents,created_at,responded_at")
+        // An account that is also staff can read every quote; this is one business.
+        .eq("provider_id", provider.data!.id)
+        .order("created_at", { ascending: false })
+        .limit(1000);
+      if (error) throw new Error(error.message);
+      return summarizeGrowth((data ?? []) as GrowthQuote[], new Date());
+    },
+    refetchInterval: 5 * 60_000,
   });
 
   const paymentState = useQuery({
@@ -2207,6 +2229,16 @@ export function ProviderDashboard() {
                       Prices customers accepted and jobs you reported. Customers pay you directly, so FixIt does not
                       show money received.
                     </p>
+                  </Panel>
+
+                  <Panel title="Your growth">
+                    {growth.data ? (
+                      <GrowthPanel growth={growth.data} />
+                    ) : (
+                      <p className="text-[13px] text-muted-foreground">
+                        {growth.isError ? "Your growth could not be loaded right now." : "Loading…"}
+                      </p>
+                    )}
                   </Panel>
 
                   <Panel
