@@ -21,6 +21,7 @@ import {
   uploadProviderLogo,
   type ProviderDocument,
   type ProviderDocumentKind,
+  redeemInviteCode,
 } from "@/lib/fixit";
 import { FixItLogo } from "@/components/fixit/logo";
 import { useCities } from "@/components/fixit/city-select";
@@ -96,6 +97,8 @@ interface WizardData {
   /** The Ohio business registration number, checked against the SoS register. */
   businessRegistration: string;
   logoUrl: string;
+  /** An invite code from another pro, if they gave one. Optional. */
+  inviteCode: string;
   /** The picked shop address's point, for emergency dispatch. Not editable. */
   shopPoint?: { lat: number | null; lng: number | null };
 }
@@ -107,6 +110,9 @@ export function OnboardingWizard() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  // Set when a code was entered but the database would not take it. The business
+  // is still created; the pro is told on the last screen.
+  const [inviteProblem, setInviteProblem] = useState<string | null>(null);
   const [data, setData] = useState<WizardData>({
     accountType: "provider",
     businessName: "",
@@ -124,6 +130,7 @@ export function OnboardingWizard() {
     licenseState: "OH",
     businessRegistration: "",
     logoUrl: "",
+    inviteCode: "",
   });
 
   const set = (patch: Partial<WizardData>) => setData((d) => ({ ...d, ...patch }));
@@ -252,8 +259,10 @@ export function OnboardingWizard() {
     const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
     const phone = typeof meta.phone === "string" ? meta.phone : "";
     let business = "";
+    let invite = "";
     try {
       business = window.sessionStorage.getItem("fixit.pro.businessName") ?? "";
+      invite = window.sessionStorage.getItem("fixit.pro.inviteCode") ?? "";
     } catch {
       business = "";
     }
@@ -262,9 +271,10 @@ export function OnboardingWizard() {
         email: d.email || user.email || "",
         phone: d.phone || phone,
         businessName: d.businessName || business,
+        inviteCode: d.inviteCode || invite,
       };
       // Returning the same object when nothing changed lets React stop here.
-      return next.email === d.email && next.phone === d.phone && next.businessName === d.businessName
+      return next.email === d.email && next.phone === d.phone && next.businessName === d.businessName && next.inviteCode === d.inviteCode
         ? d
         : { ...d, ...next };
     });
@@ -383,6 +393,19 @@ export function OnboardingWizard() {
         return false;
       }
       providerId = inserted.id;
+      // A code entered when joining. A refused code never blocks the business.
+      if (data.inviteCode.trim()) {
+        try {
+          await redeemInviteCode(data.inviteCode);
+          try {
+            window.sessionStorage.removeItem("fixit.pro.inviteCode");
+          } catch {
+            /* nothing to clear */
+          }
+        } catch (inviteError) {
+          setInviteProblem(inviteError instanceof Error ? inviteError.message : "The invite code could not be used.");
+        }
+      }
     }
     // The list is replaced as a whole. The database refuses a list bigger than
     // the plan covers, and a refused list must be reported: it used to fail
@@ -457,6 +480,11 @@ export function OnboardingWizard() {
           Your business profile has been submitted and is now under review. You&apos;ll be notified once it&apos;s
           approved (usually within 24 hours).
         </p>
+        {inviteProblem ? (
+          <p role="alert" className="mx-auto mb-6 max-w-[460px] rounded-md bg-[#FFF4E5] px-3.5 py-2.5 text-[13px] text-[#B26A00]">
+            Your business is saved, but your invite code was not used: {inviteProblem}
+          </p>
+        ) : null}
         <div className="mb-6 rounded-xl bg-[#E9F1FB] p-6 text-left">
           <strong className="mb-3 block font-display text-[15px]">What Happens Next?</strong>
           {[
@@ -613,6 +641,17 @@ export function OnboardingWizard() {
             <label className="mt-3 block">
               <span className="mb-1 block text-xs font-bold text-foreground/70">Business Email</span>
               <input className={inputClass} value={data.email} onChange={(e) => set({ email: e.target.value })} />
+            </label>
+            <label className="mt-3 block">
+              <span className="mb-1 block text-xs font-bold text-foreground/70">Invite code from another pro (Optional)</span>
+              <input
+                className={inputClass}
+                value={data.inviteCode}
+                onChange={(e) => set({ inviteCode: e.target.value })}
+                placeholder="FIX-ABC123"
+                autoCapitalize="characters"
+                data-testid="invite-code-input"
+              />
             </label>
             <label className="mt-3 block">
               <span className="mb-1 block text-xs font-bold text-foreground/70">Business Website (Optional)</span>

@@ -24,6 +24,7 @@ import {
   UsersRound,
   Wrench,
   CreditCard,
+  Gift,
   Flag,
 } from "lucide-react";
 
@@ -66,6 +67,7 @@ import { AdminCustomerLookup } from "./customer-lookup";
 import { SendToPros } from "./send-to-pros";
 import { AdminChangeDetails } from "./change-details";
 import { AdminTrialReminders } from "./trial-reminders";
+import { AdminInvites } from "./invites";
 import { AdminDispatch } from "./dispatch";
 import { AdminServiceDemand } from "./service-demand";
 import { AdminPropertyAccounts } from "./property-accounts";
@@ -592,6 +594,7 @@ const SECTION_HINT: Record<string, string> = {
   customer_lookup: "Type a customer number to see everything that customer has done",
   change_details: "Name, phone and email, with the code sent to the person",
   trial_reminders: "Free periods ending soon, and whether each pro has been told",
+  invites: "Pro invite codes, who invited whom, and free months earned",
   dispatch: "Emergencies waiting for a crew, nearest first",
   service_waitlist: "Who is asking for a trade nobody serves yet",
   pro_lookup: "Type a business's nine-digit FixIt number to find it",
@@ -607,7 +610,7 @@ const SECTION_HINT: Record<string, string> = {
 const NAV_GROUPS: { title: string; keys: string[] }[] = [
   { title: "Work", keys: ["work"] },
   { title: "Marketplace", keys: ["dispatch", "providers", "property_accounts", "pro_lookup", "customer_lookup", "change_details", "quote_requests", "lead_integrity", "appointments", "reviews", "messages"] },
-  { title: "Revenue", keys: ["subscriptions", "trial_reminders"] },
+  { title: "Revenue", keys: ["subscriptions", "trial_reminders", "invites"] },
   { title: "Settings", keys: ["service_waitlist", "service_categories", "service_cities", "accounts", "team", "activity"] },
 ];
 
@@ -632,6 +635,17 @@ export function AdminPage() {
   });
 
   const isOwner = role.data === "admin";
+  // The protected owner is the original founder. Any other owner is the co-founder.
+  const protectedIds = useQuery({
+    queryKey: ["admin-protected-owner-ids"],
+    enabled: isOwner,
+    queryFn: async () => {
+      const { data, error } = await requireSupabase().rpc("protected_owner_ids");
+      if (error) throw new Error(error.message);
+      return (data ?? []) as string[];
+    },
+  });
+  const secondFounder = isOwner && (protectedIds.data?.length ?? 0) > 0 && !protectedIds.data?.includes(auth.user?.id ?? "");
   const myNumber = useQuery({
     queryKey: ["admin-my-number", auth.user?.id],
     enabled: Boolean(role.data),
@@ -664,7 +678,7 @@ export function AdminPage() {
   // A section the role may not see must not stay open when access changes.
   useEffect(() => {
     // A section the role may not see must not stay open when the role changes.
-    if (["team", "subscriptions", "trial_reminders", "customer_lookup", "accounts", "service_waitlist", "property_accounts"].includes(section) && role.data && !isOwner) {
+    if (["team", "subscriptions", "trial_reminders", "invites", "customer_lookup", "accounts", "service_waitlist", "property_accounts"].includes(section) && role.data && !isOwner) {
       setSection("overview");
     }
   }, [isOwner, role.data, section]);
@@ -720,7 +734,7 @@ export function AdminPage() {
 
   // Staff run the marketplace. The owner alone sees the screens that decide
   // who works here, reach every account, or change the site's settings.
-  const OWNER_ONLY = new Set(["subscriptions", "trial_reminders", "customer_lookup", "accounts", "team", "service_cities", "service_categories", "service_waitlist", "property_accounts"]);
+  const OWNER_ONLY = new Set(["subscriptions", "trial_reminders", "invites", "customer_lookup", "accounts", "team", "service_cities", "service_categories", "service_waitlist", "property_accounts"]);
   // Until the saved list arrives every screen stays as it was, so the menu
   // never blinks or hides pages from someone whose access is still loading.
   const available = new Set([
@@ -730,6 +744,7 @@ export function AdminPage() {
     "lead_integrity",
     "customer_lookup",
     "trial_reminders",
+    "invites",
     "dispatch",
     "service_waitlist",
     "pro_lookup",
@@ -746,7 +761,7 @@ export function AdminPage() {
     if (!isOwner && granted && key !== "work" && !granted.has(key)) available.delete(key);
   }
   const navigation = Object.fromEntries(
-    ["overview", "work", "dispatch", "service_waitlist", "pro_lookup", "property_accounts", "subscriptions", "trial_reminders", "lead_integrity", "customer_lookup", "change_details", ...adminResources.map((resource) => resource.table), "accounts", "team", "activity"]
+    ["overview", "work", "dispatch", "service_waitlist", "pro_lookup", "property_accounts", "subscriptions", "trial_reminders", "invites", "lead_integrity", "customer_lookup", "change_details", ...adminResources.map((resource) => resource.table), "accounts", "team", "activity"]
       .filter((key) => available.has(key))
       .map((key) => {
         const resource = adminResources.find((item) => item.table === key);
@@ -758,6 +773,7 @@ export function AdminPage() {
             : key === "customer_lookup" ? "Find customer"
             : key === "change_details" ? "Change details"
             : key === "trial_reminders" ? "Trial reminders"
+            : key === "invites" ? "Pro invites"
             : key === "dispatch" ? "Emergency dispatch"
             : key === "service_waitlist" ? "Trade waitlist"
             : key === "pro_lookup" ? "Find business"
@@ -774,6 +790,7 @@ export function AdminPage() {
             : key === "customer_lookup" ? UserSearch
             : key === "change_details" ? UserCog
             : key === "trial_reminders" ? Crown
+            : key === "invites" ? Gift
             : key === "dispatch" ? Siren
             : key === "service_waitlist" ? BellRing
             : key === "pro_lookup" ? Building2
@@ -803,7 +820,22 @@ export function AdminPage() {
           <ShieldCheck className="h-6 w-6 text-accent" aria-hidden="true" />
           <div>
             <p className="font-display text-[15px] font-semibold leading-tight">FixIt Management</p>
-            <p className="text-[11.5px] text-[#9FB0C4]">{isOwner ? "Owner access" : "Staff access"}</p>
+            {isOwner ? (
+              <p
+                className="mt-1 inline-flex items-center gap-1 rounded-full bg-[#F5B942] px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-[#3A2A00]"
+                data-testid="founder-badge"
+              >
+                <Star className="h-3 w-3" aria-hidden="true" />
+                {secondFounder ? "Co-founder of FixIt" : "Founder of FixIt"}
+              </p>
+            ) : (
+              <p
+                className="mt-1 inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white"
+                data-testid="assistant-badge"
+              >
+                Assistant
+              </p>
+            )}
           </div>
         </div>
         <nav className="flex flex-1 flex-col gap-1 overflow-y-auto p-3">
@@ -868,6 +900,16 @@ export function AdminPage() {
           <div className="flex items-center gap-2.5 lg:hidden">
             <ShieldCheck className="h-5 w-5 text-accent" aria-hidden="true" />
             <span className="font-display text-[15px] font-semibold">FixIt Management</span>
+            {isOwner ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#F5B942] px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-wide text-[#3A2A00]">
+                <Star className="h-3 w-3" aria-hidden="true" />
+                {secondFounder ? "Co-founder" : "Founder"}
+              </span>
+            ) : (
+              <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-wide text-foreground/70">
+                Assistant
+              </span>
+            )}
           </div>
           <div className="hidden lg:block">
             <h1 className="font-display text-xl font-semibold">{current?.label ?? "Dashboard"}</h1>
@@ -903,6 +945,7 @@ export function AdminPage() {
           {section === "customer_lookup" && isOwner ? <AdminCustomerLookup /> : null}
           {section === "change_details" && (isOwner || granted?.has("change_details")) ? <AdminChangeDetails isOwner={isOwner} /> : null}
           {section === "trial_reminders" && isOwner ? <AdminTrialReminders /> : null}
+          {section === "invites" && isOwner ? <AdminInvites /> : null}
           {section === "dispatch" ? <AdminDispatch /> : null}
           {section === "service_waitlist" && isOwner ? <AdminServiceDemand /> : null}
           {section === "pro_lookup" ? <AdminProLookup /> : null}

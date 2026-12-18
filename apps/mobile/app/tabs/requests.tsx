@@ -16,7 +16,7 @@ import { Icon } from '@/components/ui/icon';
 import { Item, ItemContent, ItemDescription, ItemMedia, ItemTitle } from '@/components/ui/item';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
-import { DECLINE_REASONS, DECLINE_REASON_MAX, DECLINE_REASON_MIN, categoryName, formatCents, listMyRequests, respondToQuote, type JobQuote, type MyRequest } from '@/lib/fixit';
+import { DECLINE_REASONS, DECLINE_REASON_MAX, DECLINE_REASON_MIN, categoryName, formatCents, listMyRequests, respondToQuote, switchChosenPro, type JobQuote, type MyRequest } from '@/lib/fixit';
 import { quoteGaps, quoteLines } from '@/lib/quote-comparison';
 
 const STATUS_LABEL: Record<string, string> = {
@@ -36,7 +36,49 @@ const QUOTE_STATUS: Record<JobQuote['status'], string> = {
   accepted: 'You chose this one',
   declined: 'Not chosen',
   withdrawn: 'Withdrawn',
+  standby: 'On hold while you work with another pro',
 };
+
+/**
+ * The way back for a customer who chose a pro and changed their mind. It asks
+ * first, because the pro they chose loses the contact details and the chat.
+ */
+function SwitchPro({ quote }: { quote: JobQuote }) {
+  const queryClient = useQueryClient();
+  const [asking, setAsking] = useState(false);
+  const switching = useMutation({
+    mutationFn: () => switchChosenPro(quote.quote_request_id),
+    onSuccess: async () => {
+      setAsking(false);
+      await queryClient.invalidateQueries({ queryKey: ['my-requests'] });
+    },
+  });
+  const name = quote.provider_name ?? 'this pro';
+  if (!asking) {
+    return (
+      <Button size="sm" variant="outline" accessibilityLabel="Choose a different pro instead" onPress={() => setAsking(true)}>
+        <Text>Choose a different pro instead</Text>
+      </Button>
+    );
+  }
+  return (
+    <View className="border-border gap-2 rounded-md border bg-white p-3">
+      <Text className="text-[13px] font-semibold">{'Stop working with ' + name + '?'}</Text>
+      <Text className="text-muted-foreground text-[12.5px] leading-5">
+        {name + ' will lose your phone number, email, address and the chat, and any visit booked with them is cancelled. The other pros who sent prices go back on your list, and you can choose one of them.'}
+      </Text>
+      {switching.isError ? <Text className="text-destructive text-[12.5px]">{(switching.error as Error).message}</Text> : null}
+      <View className="flex-row flex-wrap gap-2">
+        <Button size="sm" variant="destructive" disabled={switching.isPending} onPress={() => switching.mutate()}>
+          <Text>{switching.isPending ? 'Saving…' : 'Yes, choose a different pro'}</Text>
+        </Button>
+        <Button size="sm" variant="outline" disabled={switching.isPending} onPress={() => setAsking(false)}>
+          <Text>{'Keep ' + name}</Text>
+        </Button>
+      </View>
+    </View>
+  );
+}
 
 /**
  * The prices professionals sent on one request. Accepting one releases the
@@ -141,6 +183,12 @@ function Quotes({ request }: { request: MyRequest }) {
               </Button>
             </View>
           ) : null}
+          {quote.status === 'standby' ? (
+            <Text className="text-muted-foreground text-[12.5px]">
+              On hold. Still on your list if you change your mind.
+            </Text>
+          ) : null}
+          {quote.status === 'accepted' ? <SwitchPro quote={quote} /> : null}
           {quote.status === 'sent' && declining === quote.id ? (
             <View className="border-border gap-2 rounded-md border bg-white p-3">
               <Text className="text-[13px] font-semibold">Why are you declining? The pro will see this.</Text>
