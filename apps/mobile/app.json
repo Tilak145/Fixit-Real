@@ -52,6 +52,12 @@
         "projectId": "720c0f4d-5608-44f0-bd49-e1d252d1df13"
       }
     },
-    "owner": "tilak-team"
+    "owner": "tilak-team",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/720c0f4d-5608-44f0-bd49-e1d252d1df13"
+    }
   }
 }
