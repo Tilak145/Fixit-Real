@@ -41,6 +41,8 @@ interface TeamMember {
   manages_tasks?: boolean;
   /** A name the owner gives the person (Co-owner, President...). A label only: it grants nothing. */
   title?: string | null;
+  /** An owner the founder has approved to choose titles too. */
+  can_set_titles?: boolean;
 }
 
 /** The names the owner can pick from. "Other" lets them type their own. */
@@ -176,6 +178,19 @@ export function AdminTeam({ selfId }: { selfId: string | null }) {
 
   const team = useQuery({ queryKey: ["admin-team"], queryFn: members });
   const locked = useQuery({ queryKey: ["admin-protected-owner"], queryFn: protectedOwners });
+  // Only the founder may choose titles, unless the founder has approved someone.
+  // The database enforces this; the page just shows it honestly.
+  const rights = useQuery({
+    queryKey: ["admin-title-rights"],
+    queryFn: async () => {
+      const { data, error } = await requireSupabase().rpc("my_title_rights");
+      if (error) throw new Error(error.message);
+      const row = (Array.isArray(data) ? data[0] : data) as { can_change?: boolean; is_founder?: boolean } | undefined;
+      return { canChange: Boolean(row?.can_change), isFounder: Boolean(row?.is_founder) };
+    },
+  });
+  const canChangeTitles = rights.data?.canChange ?? false;
+  const isFounder = rights.data?.isFounder ?? false;
   const people = useQuery({
     queryKey: ["admin-directory", applied],
     queryFn: () => directory(applied),
@@ -259,6 +274,18 @@ export function AdminTeam({ selfId }: { selfId: string | null }) {
     onSuccess: async () => {
       await saved();
       toast.success("Title saved");
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+  // The founder approves, or stops approving, another owner to choose titles.
+  const setEditor = useMutation({
+    mutationFn: async (input: { userId: string; on: boolean }) => {
+      const { error } = await requireSupabase().rpc("set_title_editor", { p_user_id: input.userId, p_on: input.on });
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: async (_data, input) => {
+      await saved();
+      toast.success(input.on ? "Allowed to choose titles" : "No longer allowed to choose titles");
     },
     onError: (error: Error) => toast.error(error.message),
   });
@@ -427,7 +454,8 @@ export function AdminTeam({ selfId }: { selfId: string | null }) {
                             data-testid="member-title"
                             className="h-9 w-full rounded-md border border-input bg-input px-2 text-[13px]"
                             value={titleValue}
-                            disabled={setTitle.isPending}
+                            disabled={setTitle.isPending || !canChangeTitles}
+                            title={canChangeTitles ? undefined : "Only the founder can change titles"}
                             onChange={(event) => {
                               const value = event.target.value;
                               if (value === OTHER_TITLE) {
@@ -448,7 +476,7 @@ export function AdminTeam({ selfId }: { selfId: string | null }) {
                             ))}
                             <option value={OTHER_TITLE}>Other…</option>
                           </select>
-                          {customOpen ? (
+                          {customOpen && canChangeTitles ? (
                             <form
                               className="flex gap-1 pt-1.5"
                               onSubmit={(event) => {
@@ -472,6 +500,34 @@ export function AdminTeam({ selfId }: { selfId: string | null }) {
                               />
                               <Button type="submit" size="sm" variant="outline" disabled={setTitle.isPending}>Save</Button>
                             </form>
+                          ) : null}
+                          {!canChangeTitles && !rights.isPending ? (
+                            <span className="block pt-1 text-[12px] text-muted-foreground">Only the founder can change titles</span>
+                          ) : null}
+                          {isLocked ? (
+                            <span className="block pt-1.5 text-[12px] text-muted-foreground">Founder: can always change titles</span>
+                          ) : null}
+                          {isFounder && member.role === "admin" && !isLocked ? (
+                            <label className="flex items-center gap-1.5 pt-1.5 text-[12px] text-muted-foreground">
+                              <input
+                                type="checkbox"
+                                data-testid="member-can-set-titles"
+                                checked={Boolean(member.can_set_titles)}
+                                disabled={setEditor.isPending}
+                                onChange={(event) => {
+                                  const on = event.target.checked;
+                                  setAsking({
+                                    title: on ? "Allow this owner to choose titles?" : "Stop allowing this owner to choose titles?",
+                                    message: on
+                                      ? `Are you sure? ${who} will be able to change anyone's title, including yours.`
+                                      : `Are you sure? ${who} will no longer be able to change titles.`,
+                                    action: on ? "Yes, allow" : "Yes, stop",
+                                    run: () => setEditor.mutate({ userId: member.user_id, on }),
+                                  });
+                                }}
+                              />
+                              Can change titles
+                            </label>
                           ) : null}
                         </TableCell>
                         <TableCell className="min-w-[12rem]">
