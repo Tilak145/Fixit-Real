@@ -39,7 +39,25 @@ interface TeamMember {
   email: string | null;
   /** Staff the owner trusts to hand out work: the step between staff and owner. */
   manages_tasks?: boolean;
+  /** A name the owner gives the person (Co-owner, President...). A label only: it grants nothing. */
+  title?: string | null;
 }
+
+/** The names the owner can pick from. "Other" lets them type their own. */
+const TITLE_CHOICES = [
+  "Founder",
+  "Co-founder",
+  "Co-owner",
+  "President",
+  "Vice President",
+  "Manager",
+  "Assistant manager",
+  "Team lead",
+  "Support",
+  "Assistant",
+];
+const OTHER_TITLE = "__other__";
+const NO_TITLE = "";
 
 type Level = "owner" | "manager" | "staff";
 
@@ -227,6 +245,24 @@ export function AdminTeam({ selfId }: { selfId: string | null }) {
     onError: (error: Error) => toast.error(error.message),
   });
 
+  // A title is only a name, so changing it never changes what someone can open.
+  const setTitle = useMutation({
+    mutationFn: async (input: { userId: string; title: string | null }) => {
+      const { error } = await requireSupabase().rpc("set_team_title", {
+        p_user_id: input.userId,
+        p_title: input.title ?? "",
+      });
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: async () => {
+      await saved();
+      toast.success("Title saved");
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+  // Someone who picked "Other" is typing a name that is not saved yet.
+  const [custom, setCustom] = useState<Record<string, string>>({});
+
   const remove = useMutation({
     mutationFn: async (userId: string) => {
       const { error } = await requireSupabase().rpc("remove_team_member", { p_user_id: userId });
@@ -325,6 +361,7 @@ export function AdminTeam({ selfId }: { selfId: string | null }) {
                   <TableRow className="bg-muted/40 hover:bg-muted/40">
                     <TableHead className="text-[12px] font-bold uppercase tracking-wide">Person</TableHead>
                     <TableHead className="text-[12px] font-bold uppercase tracking-wide">Staff no.</TableHead>
+                    <TableHead className="text-[12px] font-bold uppercase tracking-wide">Title</TableHead>
                     <TableHead className="text-[12px] font-bold uppercase tracking-wide">Access</TableHead>
                     <TableHead className="text-[12px] font-bold uppercase tracking-wide">Added</TableHead>
                     <TableHead className="w-[1%]" />
@@ -336,12 +373,26 @@ export function AdminTeam({ selfId }: { selfId: string | null }) {
                     const isLocked = locked.data?.has(member.user_id) ?? false;
                     const level = levelOf(member);
                     const who = member.email ?? "this person";
-                    const up: Level | null = level === "staff" ? "manager" : level === "manager" ? "owner" : null;
-                    const down: Level | null = level === "owner" ? "manager" : level === "manager" ? "staff" : null;
-                    const upWarning =
-                      up === "manager"
-                        ? `Are you sure? ${who} will become a manager. They keep the screens you have switched on for them.`
-                        : `Are you sure? ${who} will become an owner, with full access to everything, including this team page.`;
+                    const savedTitle = member.title ?? "";
+                    const isPreset = TITLE_CHOICES.includes(savedTitle);
+                    const customOpen = member.user_id in custom || (savedTitle !== "" && !isPreset);
+                    const titleValue = customOpen ? OTHER_TITLE : savedTitle === "" ? NO_TITLE : savedTitle;
+                    const changeAccess = (to: Level) => {
+                      if (to === level) return;
+                      const rank = { staff: 0, manager: 1, owner: 2 };
+                      const goingUp = rank[to] > rank[level];
+                      setAsking({
+                        title: `Change access to ${LEVEL_LABEL[to].toLowerCase()}?`,
+                        message:
+                          to === "owner"
+                            ? `Are you sure? ${who} will become an owner, with full access to everything, including this team page.`
+                            : to === "manager"
+                              ? `Are you sure? ${who} will become a manager. They keep the screens you have switched on for them.`
+                              : `Are you sure? ${who} will go down to staff.`,
+                        action: goingUp ? "Yes, give this access" : "Yes, change access",
+                        run: () => move.mutate({ member, to }),
+                      });
+                    };
                     return (
                       <TableRow key={member.user_id}>
                         <TableCell>
@@ -368,8 +419,73 @@ export function AdminTeam({ selfId }: { selfId: string | null }) {
                         <TableCell className="whitespace-nowrap font-mono text-[13px] font-semibold tabular-nums" data-testid="staff-number">
                           {staffNo(member.staff_number) || "—"}
                         </TableCell>
-                        <TableCell>
-                          <RolePill role={member.role} label={LEVEL_LABEL[level]} />
+                        <TableCell className="min-w-[11rem]">
+                          <select
+                            aria-label={`Title for ${who}`}
+                            data-testid="member-title"
+                            className="h-9 w-full rounded-md border border-input bg-input px-2 text-[13px]"
+                            value={titleValue}
+                            disabled={setTitle.isPending}
+                            onChange={(event) => {
+                              const value = event.target.value;
+                              if (value === OTHER_TITLE) {
+                                setCustom((prev) => ({ ...prev, [member.user_id]: savedTitle }));
+                                return;
+                              }
+                              setCustom((prev) => {
+                                const next = { ...prev };
+                                delete next[member.user_id];
+                                return next;
+                              });
+                              setTitle.mutate({ userId: member.user_id, title: value === NO_TITLE ? null : value });
+                            }}
+                          >
+                            <option value={NO_TITLE}>No title</option>
+                            {TITLE_CHOICES.map((choice) => (
+                              <option key={choice} value={choice}>{choice}</option>
+                            ))}
+                            <option value={OTHER_TITLE}>Other…</option>
+                          </select>
+                          {customOpen ? (
+                            <form
+                              className="flex gap-1 pt-1.5"
+                              onSubmit={(event) => {
+                                event.preventDefault();
+                                const typed = (custom[member.user_id] ?? savedTitle).trim();
+                                setTitle.mutate({ userId: member.user_id, title: typed === "" ? null : typed });
+                                setCustom((prev) => {
+                                  const next = { ...prev };
+                                  delete next[member.user_id];
+                                  return next;
+                                });
+                              }}
+                            >
+                              <Input
+                                aria-label={`Custom title for ${who}`}
+                                maxLength={40}
+                                placeholder="Type a title"
+                                className="h-9 text-[13px]"
+                                value={custom[member.user_id] ?? savedTitle}
+                                onChange={(event) => setCustom((prev) => ({ ...prev, [member.user_id]: event.target.value }))}
+                              />
+                              <Button type="submit" size="sm" variant="outline" disabled={setTitle.isPending}>Save</Button>
+                            </form>
+                          ) : null}
+                        </TableCell>
+                        <TableCell className="min-w-[12rem]">
+                          <select
+                            aria-label={`Access for ${who}`}
+                            data-testid="member-access"
+                            className="h-9 w-full rounded-md border border-input bg-input px-2 text-[13px]"
+                            value={level}
+                            disabled={move.isPending || isSelf || isLocked || (level === "owner" && owners === 1)}
+                            title={isLocked ? "The protected owner always keeps owner access" : undefined}
+                            onChange={(event) => changeAccess(event.target.value as Level)}
+                          >
+                            <option value="owner">Owner</option>
+                            <option value="manager">Manager</option>
+                            <option value="staff">Staff</option>
+                          </select>
                           <span className="block pt-1 text-[12px] text-muted-foreground">
                             {LEVEL_HINT[level]}
                           </span>
@@ -378,48 +494,10 @@ export function AdminTeam({ selfId }: { selfId: string | null }) {
                           {day(member.created_at)}
                         </TableCell>
                         <TableCell className="whitespace-nowrap text-right">
-                          {up ? (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              data-testid="promote-member"
-                              disabled={move.isPending || isSelf || isLocked}
-                              onClick={() =>
-                                setAsking({
-                                  title: `Promote to ${LEVEL_LABEL[up].toLowerCase()}?`,
-                                  message: upWarning,
-                                  action: "Yes, promote",
-                                  run: () => move.mutate({ member, to: up }),
-                                })
-                              }
-                            >
-                              Promote
-                            </Button>
-                          ) : null}
-                          {down ? (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="ml-1"
-                              data-testid="demote-member"
-                              disabled={move.isPending || isSelf || isLocked || (level === "owner" && owners === 1)}
-                              title={isLocked ? "The protected owner always keeps owner access" : undefined}
-                              onClick={() =>
-                                setAsking({
-                                  title: `Demote to ${LEVEL_LABEL[down].toLowerCase()}?`,
-                                  message: `Are you sure? ${who} will go down to ${LEVEL_LABEL[down].toLowerCase()}.`,
-                                  action: "Yes, demote",
-                                  run: () => move.mutate({ member, to: down }),
-                                })
-                              }
-                            >
-                              Demote
-                            </Button>
-                          ) : null}
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="ml-1 text-destructive hover:text-destructive"
+                            className="text-destructive hover:text-destructive"
                             disabled={remove.isPending || isSelf || isLocked || (member.role === "admin" && owners === 1)}
                             title={isLocked ? "The protected owner cannot be removed" : undefined}
                             onClick={() =>
@@ -536,7 +614,7 @@ export function AdminTeam({ selfId }: { selfId: string | null }) {
               Staff run the marketplace; owners also manage the team.
             </p>
             <p className="pt-1.5 text-[12.5px] text-muted-foreground">
-              Everyone joins as staff. Use Promote in the list above to move someone up to manager, then owner.
+              Everyone joins as staff. In the list above, pick their title and their access from the two drop-downs.
             </p>
           </div>
         </CardContent>
