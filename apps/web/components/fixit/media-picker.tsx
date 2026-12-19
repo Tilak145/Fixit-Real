@@ -10,6 +10,7 @@ import {
   type PendingMedia as BasePendingMedia,
 } from "@/lib/fixit-media";
 import { MEDIA_ACCEPT, mediaKindFor } from "@/lib/fixit";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * Photos and a short video, added to a job before it is sent.
@@ -33,6 +34,7 @@ export function MediaPicker({
   disabled?: boolean;
   disabledNote?: string;
 }) {
+  const { t } = useT();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -76,10 +78,10 @@ export function MediaPicker({
     <div>
       <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-2">
         <span className="text-xs font-bold text-foreground/70">
-          Photos or a short video <span className="font-normal text-muted-foreground">(recommended)</span>
+          {t("media.title")} <span className="font-normal text-muted-foreground">{t("media.recommended")}</span>
         </span>
         <span className="text-[11.5px] tabular-nums text-muted-foreground">
-          {photos}/8 photos{videos > 0 ? " · 1 video" : ""}
+          {t("media.count", { n: photos })}{videos > 0 ? t("media.oneVideo") : ""}
         </span>
       </div>
 
@@ -95,7 +97,7 @@ export function MediaPicker({
 
       {disabled ? (
         <p className="rounded-lg border border-dashed border-border bg-muted/40 px-4 py-3 text-[12.5px] text-muted-foreground">
-          {disabledNote ?? "Photos need a signed-in account."}
+          {disabledNote ?? t("media.signedIn")}
         </p>
       ) : (
         <button
@@ -105,7 +107,7 @@ export function MediaPicker({
           className="flex w-full items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border bg-muted/30 px-4 py-4 text-[13px] font-bold text-foreground/70 hover:border-primary hover:text-primary disabled:opacity-60"
         >
           <Camera className="h-4 w-4" aria-hidden="true" />
-          {media.length === 0 ? "Add photos or a video" : "Add another"}
+          {media.length === 0 ? t("media.add") : t("media.addAnother")}
         </button>
       )}
 
@@ -134,7 +136,7 @@ export function MediaPicker({
               </span>
               <button
                 type="button"
-                aria-label={"Remove " + item.file.name}
+                aria-label={t("media.remove", { name: item.file.name })}
                 onClick={() => remove(item)}
                 className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white hover:bg-destructive"
               >
@@ -151,8 +153,7 @@ export function MediaPicker({
         </p>
       ) : null}
       <p className="mt-1.5 text-[11.5px] text-muted-foreground">
-        A photo of the problem leads to a more accurate quote and saves a wasted visit. Only the
-        professionals who can see your job can open what you send.
+        {t("media.help")}
       </p>
     </div>
   );

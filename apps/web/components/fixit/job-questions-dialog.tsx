@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { questionsFor, toggleAnswer, cleanAnswers, type JobAnswers } from "@/lib/job-questions";
 import { clickedScrollbar, useBodyScrollLock } from "@/components/fixit/use-scroll-lock";
+import { useT } from "@/lib/i18n/client";
+import { optionText, questionText } from "@/lib/i18n/jobs";
 
 /**
  * Its own popup for the quick questions about a job, shown before the quote
@@ -22,6 +24,7 @@ export function JobQuestionsDialog({
   /** Called with the answers when the customer finishes, skips or closes. */
   onDone: (answers: JobAnswers) => void;
 }) {
+  const { t, locale } = useT();
   const questions = questionsFor(categorySlug);
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<JobAnswers>(() => cleanAnswers(categorySlug, initial));
@@ -51,7 +54,7 @@ export function JobQuestionsDialog({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`Questions about your ${serviceName.toLowerCase()} job`}
+      aria-label={t("jq.aria", { service: serviceName.toLowerCase() })}
       data-testid="job-questions-dialog"
       className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto overscroll-contain bg-black/60 p-4"
       onMouseDown={(event) => {
@@ -64,14 +67,14 @@ export function JobQuestionsDialog({
         <button
           type="button"
           onClick={() => onDone(answers)}
-          aria-label="Close and keep my answers"
+          aria-label={t("jq.close")}
           className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full text-lg text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           <span aria-hidden="true">×</span>
         </button>
 
         <p className="mb-2 text-[12px] font-bold uppercase tracking-wide text-primary">
-          {serviceName} · question {step + 1} of {questions.length}
+          {t("jq.progress", { service: serviceName, n: step + 1, total: questions.length })}
         </p>
         <div className="mb-5 flex gap-1.5" aria-hidden="true">
           {questions.map((item, index) => (
@@ -87,13 +90,13 @@ export function JobQuestionsDialog({
           tabIndex={-1}
           className="mb-1 pr-8 font-display text-[22px] font-semibold leading-snug outline-none ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0"
         >
-          {question.label}
+          {questionText(locale, categorySlug, question)}
         </h2>
         <p className="mb-4 text-[13px] text-muted-foreground">
-          {question.kind === "multi" ? "Choose any that apply." : "Choose one."} Skip it if none fit.
+          {question.kind === "multi" ? t("jq.multi") : t("jq.single")} {t("jq.skipIfNone")}
         </p>
 
-        <div className="flex flex-wrap gap-2" role="group" aria-label={question.label}>
+        <div className="flex flex-wrap gap-2" role="group" aria-label={questionText(locale, categorySlug, question)}>
           {question.options.map((option) => {
             const on = chosen.includes(option.id);
             return (
@@ -110,7 +113,7 @@ export function JobQuestionsDialog({
                 }
               >
                 {on ? <span aria-hidden="true">✓ </span> : null}
-                {option.label}
+                {optionText(locale, categorySlug, question, option.id, option.label)}
               </button>
             );
           })}
@@ -123,7 +126,7 @@ export function JobQuestionsDialog({
               onClick={() => setStep((current) => current - 1)}
               className="rounded-md px-3 py-2.5 text-sm font-bold text-foreground/70 hover:text-primary"
             >
-              ← Back
+              {t("jq.back")}
             </button>
           ) : (
             <button
@@ -131,7 +134,7 @@ export function JobQuestionsDialog({
               onClick={() => onDone({})}
               className="rounded-md px-3 py-2.5 text-sm font-bold text-foreground/60 hover:text-primary"
             >
-              Skip these questions
+              {t("jq.skipAll")}
             </button>
           )}
           <button
@@ -140,7 +143,7 @@ export function JobQuestionsDialog({
             onClick={() => (last ? onDone(answers) : setStep((current) => current + 1))}
             className="h-[46px] rounded-md bg-accent px-7 font-display text-[15px] font-semibold text-accent-foreground hover:bg-accent/90"
           >
-            {last ? "Continue to my request →" : chosen.length > 0 ? "Next →" : "Skip this one →"}
+            {last ? t("jq.continue") : chosen.length > 0 ? t("jq.next") : t("jq.skipThis")}
           </button>
         </div>
       </div>

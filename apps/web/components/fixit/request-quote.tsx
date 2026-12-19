@@ -29,6 +29,8 @@ import {
   validateBudgetRange,
   type BudgetRange,
 } from "@/lib/fixit-budget";
+import { useT } from "@/lib/i18n/client";
+import type { MessageKey } from "@/lib/i18n/messages/en";
 
 const inputClass =
   "h-[44px] w-full rounded-md border border-input bg-input px-3 text-sm outline-none ring-ring focus:ring-2";
@@ -94,6 +96,7 @@ export function QuoteRequestForm({
   };
 }) {
   const fromLink = initial.fromLink;
+  const { t, tOr, locale } = useT();
   // A city named in the link (?city=Kent, OH) is read once and held as a plain
   // string, so it can be a stable dependency below without re-running effects.
   const cityFromLink = fromLink("city") ?? "";
@@ -296,7 +299,7 @@ export function QuoteRequestForm({
     const supabase = getSupabase();
     if (!supabase) {
       setStatus("error");
-      setError("Data services are not connected yet, so your request cannot be saved. Please try again later.");
+      setError(t("req.errNoBackend"));
       return;
     }
     const form = new FormData(e.currentTarget);
@@ -332,7 +335,7 @@ export function QuoteRequestForm({
       });
       if (guestError || typeof number !== "number") {
         setStatus("error");
-        setError(guestError?.message ?? "Your request could not be saved. Please try again.");
+        setError(guestError?.message ?? t("req.errSave"));
         return;
       }
       setGuestNumber(number);
@@ -373,7 +376,7 @@ export function QuoteRequestForm({
       .single();
     if (insertError || !created) {
       setStatus("error");
-      setError(insertError ? insertError.message : "Your request could not be saved. Please try again.");
+      setError(insertError ? insertError.message : t("req.errSave"));
       return;
     }
     // The job now exists, so its photos can be attached to it. A file that
@@ -388,11 +391,7 @@ export function QuoteRequestForm({
       }
     }
     if (failed.length > 0) {
-      setUploadWarning(
-        "Your request was sent, but these files did not upload: " +
-          failed.join(", ") +
-          ". You can add them from your account.",
-      );
+      setUploadWarning(t("req.uploadWarn", { files: failed.join(", ") }));
     }
     setStatus("done");
     try {
@@ -402,21 +401,23 @@ export function QuoteRequestForm({
     }
   }
 
+  // The chosen service's name in the customer's language, for the questions.
+  const serviceLabel = tOr(`svc.${categorySlug}`, SERVICE_NAMES[categorySlug] ?? "service");
+
   if (status === "done" && guestNumber !== null) {
     return (
       <div className="rounded-xl border border-border bg-card p-8 text-center shadow-sm" data-testid="guest-sent">
-        <h2 className="mb-2 font-display text-2xl font-semibold">Your request is in!</h2>
-        <p className="text-sm text-muted-foreground">Professionals in your area can see it now.</p>
+        <h2 className="mb-2 font-display text-2xl font-semibold">{t("req.in")}</h2>
+        <p className="text-sm text-muted-foreground">{t("req.prosSee")}</p>
         <div className="mx-auto my-5 max-w-[320px] rounded-xl border-2 border-dashed border-primary bg-muted/40 px-5 py-4">
           <span className="block text-[11.5px] font-bold uppercase tracking-wide text-muted-foreground">
-            Your customer number
+            {t("req.custNumber")}
           </span>
           <strong className="block font-display text-[34px] font-bold tabular-nums">{guestNumber}</strong>
-          <span className="block text-[12px] text-muted-foreground">Write it down or take a screenshot.</span>
+          <span className="block text-[12px] text-muted-foreground">{t("req.writeDown")}</span>
         </div>
         <p className="mx-auto mb-5 max-w-[420px] text-sm text-foreground/80">
-          To see your prices and choose a pro, create a free account with <strong>{prefill.email}</strong>. Your
-          request will be there, with the same number. You can do it later today or tomorrow.
+          {t("req.createIntroA")}<strong>{prefill.email}</strong>{t("req.createIntroB")}
         </p>
         <div className="flex flex-col items-center gap-2">
           <Link
@@ -424,10 +425,10 @@ export function QuoteRequestForm({
             onClick={() => initial.onDone?.()}
             className="flex h-12 w-full max-w-[320px] items-center justify-center rounded-md bg-accent text-sm font-bold text-accent-foreground hover:bg-accent/90"
           >
-            Create my free account
+            {t("req.createMy")}
           </Link>
           <Link href="/" onClick={() => initial.onDone?.()} className="text-sm font-bold text-primary hover:underline">
-            Later, back to home
+            {t("req.later")}
           </Link>
         </div>
       </div>
@@ -442,13 +443,11 @@ export function QuoteRequestForm({
             <path d="m5 13 4 4 10-10" />
           </svg>
         </div>
-        <h2 className="mb-2 font-display text-2xl font-semibold">Your request is in!</h2>
+        <h2 className="mb-2 font-display text-2xl font-semibold">{t("req.in")}</h2>
         <p className="mb-6 text-sm text-muted-foreground">
           {media.length > 0
-            ? "Matching professionals in your area will look at your " +
-              (media.length === 1 ? "photo" : "photos and video") +
-              " and respond with free quotes — usually within a few hours."
-            : "Matching professionals in your area will respond with free quotes — usually within a few hours."}
+            ? media.length === 1 ? t("req.respondPhoto") : t("req.respondPhotos")
+            : t("req.respondPlain")}
         </p>
         {uploadWarning ? (
           <p role="alert" className="mb-5 rounded-md bg-[#FFF4E5] px-4 py-3 text-left text-[13px] text-[#B26A00]">
@@ -460,7 +459,7 @@ export function QuoteRequestForm({
           onClick={() => initial.onDone?.()}
           className="rounded-md bg-primary px-6 py-3 text-sm font-bold text-primary-foreground hover:bg-primary/90"
         >
-          Back to Home
+          {t("req.backHome")}
         </Link>
       </div>
     );
@@ -477,17 +476,16 @@ export function QuoteRequestForm({
           : "rounded-xl border border-border bg-card p-8 shadow-sm"
       }
     >
-      <h1 className="mb-1 font-display text-2xl font-semibold">Request a Free Quote</h1>
+      <h1 className="mb-1 font-display text-2xl font-semibold">{t("req.title")}</h1>
       <p className="mb-6 text-sm text-muted-foreground">
-        Tell us what you need and we&apos;ll route your request to trusted pros in {""}
-        your area.
+        {t("req.intro")}
       </p>
       {hadDraft ? (
         <p
           role="status"
           className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-md bg-[#E9F1FB] px-3.5 py-2.5 text-[12.5px] text-foreground/80"
         >
-          <span>We kept the job you started, so you can carry on where you left off.</span>
+          <span>{t("req.draftKept")}</span>
           <button
             type="button"
             onClick={() => {
@@ -500,36 +498,32 @@ export function QuoteRequestForm({
             }}
             className="font-bold text-primary hover:underline"
           >
-            Start a new job
+            {t("req.startNew")}
           </button>
         </p>
       ) : null}
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block">
-          <span className="mb-1.5 block text-xs font-bold text-foreground/70">Service needed</span>
+          <span className="mb-1.5 block text-xs font-bold text-foreground/70">{t("req.service")}</span>
           <select
             name="category_slug"
             value={categorySlug}
             onChange={(event) => chooseService(event.target.value)}
             className={inputClass}
           >
-            <option value="plumbing">Plumbing</option>
-            <option value="electrical">Electrical</option>
-            <option value="hvac">HVAC</option>
-            <option value="garage-doors">Garage Doors</option>
-            <option value="roofing">Roofing</option>
-            <option value="appliance-repair">Appliance Repair</option>
-            <option value="handyman">Handyman</option>
-            <option value="cleaning">Cleaning</option>
-            <option value="pest-control">Pest Control</option>
-            <option value="landscaping">Landscaping</option>
+            {SERVICE_SLUGS.map((slug) => (
+              <option key={slug} value={slug}>
+                {tOr(`svc.${slug}`, SERVICE_NAMES[slug] ?? slug)}
+              </option>
+            ))}
           </select>
         </label>
         <label className="block">
-          <span className="mb-1.5 block text-xs font-bold text-foreground/70">City</span>
+          <span className="mb-1.5 block text-xs font-bold text-foreground/70">{t("req.city")}</span>
           <CitySelect
             name="city"
             required
+            placeholder={t("req.chooseCity")}
             value={prefill.city || ""}
             onChange={(city) => setPrefill((p) => ({ ...p, city }))}
             className={inputClass}
@@ -539,14 +533,14 @@ export function QuoteRequestForm({
           <div className="sm:col-span-2">
             <JobSummary
               categorySlug={categorySlug}
-              serviceName={SERVICE_NAMES[categorySlug] ?? "service"}
+              serviceName={serviceLabel}
               answers={cleanAnswers(categorySlug, answers)}
               onOpen={() => setAsking(true)}
             />
           </div>
         ) : null}
         <label className="block sm:col-span-2">
-          <span className="mb-1.5 block text-xs font-bold text-foreground/70">Service address</span>
+          <span className="mb-1.5 block text-xs font-bold text-foreground/70">{t("req.serviceAddress")}</span>
           <AddressInput
             name="customer_address"
             value={prefill.address}
@@ -569,12 +563,11 @@ export function QuoteRequestForm({
                 city: p.city ? p.city : suggestion.cityLabel,
               }));
             }}
-            placeholder="Start typing your address, e.g. 123 Main St"
+            placeholder={t("req.addressPlaceholder")}
             className={inputClass}
           />
           <span className="mt-1 block text-[11.5px] text-muted-foreground">
-            Pick your address from the list so we route it to the right pros. Your exact address is
-            shared with the professional you choose, not with everyone who quotes.
+            {t("req.addressHelp")}
           </span>
         </label>
         <div className="sm:col-span-2">
@@ -582,14 +575,12 @@ export function QuoteRequestForm({
             media={media}
             onChange={setMedia}
             disabled={!user}
-            disabledNote={
-              "Sign in to add photos — they are kept with your request and shown only to the pros who can see the job."
-            }
+            disabledNote={t("req.signInPhotos")}
           />
         </div>
         <label className="block sm:col-span-2">
           <span className="mb-1.5 block text-xs font-bold text-foreground/70">
-            {hasAnswers(categorySlug, answers) ? "Anything else the pro should know? (optional)" : "Describe the job"}
+            {hasAnswers(categorySlug, answers) ? t("req.anythingElse") : t("req.describeJob")}
           </span>
           <textarea
             name="description"
@@ -598,9 +589,7 @@ export function QuoteRequestForm({
             value={description}
             onChange={(event) => setDescription(event.target.value)}
             placeholder={
-              hasAnswers(categorySlug, answers)
-                ? "For example: two dogs at home, the back door is the easiest way in"
-                : "For example: kitchen faucet leaking, need repair or replacement"
+              hasAnswers(categorySlug, answers) ? t("req.placeholderWith") : t("req.placeholderNone")
             }
             className="w-full rounded-md border border-input bg-input px-3 py-2.5 text-sm outline-none ring-ring focus:ring-2"
           />
@@ -621,11 +610,10 @@ export function QuoteRequestForm({
             />
             <span>
               <span className="block text-[13.5px] font-bold text-foreground">
-                This is an emergency — I need help today
+                {t("req.emergencyTitle")}
               </span>
               <span className="mt-0.5 block text-[12px] text-muted-foreground">
-                For things like a burst pipe, a water leak or no heat. Your request is flagged so
-                available pros see it first, and emergency work is priced higher.
+                {t("req.emergencyText")}
               </span>
             </span>
           </label>
@@ -635,24 +623,30 @@ export function QuoteRequestForm({
               data-testid="estimate-panel"
             >
               <p className="mb-1 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
-                Typical cost for this job
+                {t("req.estimateTitle")}
               </p>
               <p className="font-display text-[24px] font-bold tabular-nums text-foreground">
                 {formatEstimateRange(estimate.lowCents, estimate.highCents)}
               </p>
-              <p className="mt-0.5 text-[13px] text-foreground/80">{estimate.summary}</p>
+              <p className="mt-0.5 text-[13px] text-foreground/80">
+                {locale === "en"
+                  ? estimate.summary
+                  : t("req.estimateSummary", { range: formatEstimateRange(estimate.lowCents, estimate.highCents) })}
+              </p>
               {estimate.emergency ? (
                 <p className="mt-1 text-[12px] font-bold text-[#B35C00]">
-                  Emergency / same-day work is usually priced higher than this range.
+                  {t("req.estimateEmergency")}
                 </p>
               ) : null}
-              <p className="mt-2 text-[11.5px] leading-relaxed text-muted-foreground">{estimate.note}</p>
+              <p className="mt-2 text-[11.5px] leading-relaxed text-muted-foreground">
+                {locale === "en" ? estimate.note : t("req.estimateNote")}
+              </p>
             </div>
           )}
         </div>
         <div className="sm:col-span-2">
           <span className="mb-1.5 block text-xs font-bold text-foreground/70">
-            Roughly what do you expect this to cost?
+            {t("req.budgetQuestion")}
           </span>
           <div className="flex flex-wrap gap-2">
             {BUDGET_PRESETS.map((preset) => (
@@ -667,7 +661,7 @@ export function QuoteRequestForm({
                     : "border-border bg-card text-foreground/80 hover:bg-muted")
                 }
               >
-                {preset.label}
+                {t(`budget.${preset.id}` as MessageKey)}
               </button>
             ))}
             <button
@@ -680,7 +674,7 @@ export function QuoteRequestForm({
                   : "border-border bg-card text-foreground/80 hover:bg-muted")
               }
             >
-              Enter an amount
+              {t("req.enterAmount")}
             </button>
             <button
               type="button"
@@ -692,7 +686,7 @@ export function QuoteRequestForm({
                   : "border-border bg-card text-foreground/80 hover:bg-muted")
               }
             >
-              Not sure
+              {t("req.notSure")}
             </button>
           </div>
           {budgetId === "custom" && (
@@ -701,28 +695,27 @@ export function QuoteRequestForm({
                 inputMode="numeric"
                 value={customMin}
                 onChange={(event) => setCustomMin(event.target.value)}
-                placeholder="At least"
-                aria-label="Lowest amount"
+                placeholder={t("req.atLeast")}
+                aria-label={t("req.lowest")}
                 className={inputClass + " max-w-[160px]"}
               />
-              <span className="text-sm text-muted-foreground">to</span>
+              <span className="text-sm text-muted-foreground">{t("req.to")}</span>
               <input
                 inputMode="numeric"
                 value={customMax}
                 onChange={(event) => setCustomMax(event.target.value)}
-                placeholder="At most"
-                aria-label="Highest amount"
+                placeholder={t("req.atMost")}
+                aria-label={t("req.highest")}
                 className={inputClass + " max-w-[160px]"}
               />
             </div>
           )}
           <span className="mt-2 block text-[11.5px] text-muted-foreground">
-            This is a guide for professionals, not a commitment. Pros pay nothing per lead, so a
-            budget just helps them quote the right job.
+            {t("req.budgetHelp")}
           </span>
         </div>
         <label className="block">
-          <span className="mb-1.5 block text-xs font-bold text-foreground/70">Your name</span>
+          <span className="mb-1.5 block text-xs font-bold text-foreground/70">{t("req.yourName")}</span>
           <input
             name="customer_name"
             required
@@ -732,7 +725,7 @@ export function QuoteRequestForm({
           />
         </label>
         <label className="block">
-          <span className="mb-1.5 block text-xs font-bold text-foreground/70">Email</span>
+          <span className="mb-1.5 block text-xs font-bold text-foreground/70">{t("req.email")}</span>
           <input
             name="customer_email"
             type="email"
@@ -743,7 +736,7 @@ export function QuoteRequestForm({
           />
         </label>
         <label className="block sm:col-span-2">
-          <span className="mb-1.5 block text-xs font-bold text-foreground/70">Phone</span>
+          <span className="mb-1.5 block text-xs font-bold text-foreground/70">{t("req.phone")}</span>
           <input
             name="customer_phone"
             type="tel"
@@ -764,27 +757,25 @@ export function QuoteRequestForm({
         disabled={status === "submitting"}
         className="mt-6 h-[50px] w-full rounded-md bg-accent font-display text-base font-semibold text-accent-foreground hover:bg-accent/90 disabled:opacity-60"
       >
-        {status === "submitting" ? "Sending…" : "Send Request"}
+        {status === "submitting" ? t("req.sending") : t("req.send")}
       </button>
       {!user ? (
         <p className="mt-3 rounded-lg border border-border bg-muted/40 px-4 py-3 text-center text-[13px] leading-relaxed text-muted-foreground">
-          <strong className="text-foreground">No account needed to send.</strong> You get a customer number, and can sign
-          up later to see your prices.{" "}
+          <strong className="text-foreground">{t("req.noAccount")}</strong> {t("req.noAccountText")}{" "}
           <Link href="/login" className="font-bold text-primary hover:underline">
-            Already have an account? Log in
+            {t("req.haveAccount")}
           </Link>
         </p>
       ) : null}
       <p className="mt-3 text-center text-xs text-muted-foreground">
-        No obligation. Pros pay a flat monthly subscription, never per lead — quoting is always free
-        for you.
+        {t("req.noObligation")}
       </p>
     </form>
     {asking ? (
       <JobQuestionsDialog
         key={categorySlug}
         categorySlug={categorySlug}
-        serviceName={SERVICE_NAMES[categorySlug] ?? "service"}
+        serviceName={serviceLabel}
         initial={answers}
         onDone={(next) => {
           setAnswers(cleanAnswers(categorySlug, next));

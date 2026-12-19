@@ -1,11 +1,12 @@
 import { DEFAULT_LOCALE, type Locale } from "./locales";
 import { en, type MessageKey } from "./messages/en";
 import { es } from "./messages/es";
+import { esJobs } from "./messages/es-jobs";
 
 export type Messages = Record<MessageKey, string>;
 export type Vars = Record<string, string | number>;
 
-const ALL: Record<Locale, Partial<Messages>> = { en, es };
+const ALL: Record<Locale, Partial<Messages>> = { en, es: { ...es, ...esJobs } as Partial<Messages> };
 
 export function messagesFor(locale: Locale): Partial<Messages> {
   return ALL[locale] ?? ALL[DEFAULT_LOCALE];
