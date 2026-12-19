@@ -8,9 +8,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LoadingState } from "@/components/app/states";
-import { emailCodeAdvice, useAuth } from "@/lib/auth-context";
+import { useAuth } from "@/lib/auth-context";
 import { landingPath } from "@/lib/landing";
 import { AddressInput } from "@/components/fixit/address-input";
+import { LanguageSwitcher, useT } from "@/lib/i18n/client";
 
 function AuthFrame({
   title,
@@ -24,7 +25,8 @@ function AuthFrame({
   footer?: ReactNode;
 }) {
   return (
-    <main className="grid min-h-screen place-items-center bg-muted/40 px-4 py-10">
+    <main className="relative grid min-h-screen place-items-center bg-muted/40 px-4 py-10">
+      <LanguageSwitcher className="absolute right-4 top-4" />
       <Card className="w-full max-w-md">
         <CardHeader>
           <CardTitle>{title}</CardTitle>
@@ -40,31 +42,34 @@ function AuthFrame({
 }
 
 function UnavailableAuth() {
+  const { t } = useT();
   return (
-    <AuthFrame title="Sign-in is unavailable" description="Account access is not enabled for this application.">
-      <Button asChild className="w-full"><a href="/">Return home</a></Button>
+    <AuthFrame title={t("auth.unavailableTitle")} description={t("auth.unavailableText")}>
+      <Button asChild className="w-full"><a href="/">{t("auth.returnHome")}</a></Button>
     </AuthFrame>
   );
 }
 
 function LoadingAuth() {
-  return <LoadingState className="min-h-screen rounded-none border-0" title="Loading your account…" />;
+  const { t } = useT();
+  return <LoadingState className="min-h-screen rounded-none border-0" title={t("auth.loading")} />;
 }
 
 type EmailCodeState = { code: string; pending: "verify" | "resend" | null; message: string | null };
-type EmailCodeEvent = { type: "code"; value: string } | { type: "start"; action: "verify" | "resend" } | { type: "error"; message: string; clear?: boolean } | { type: "sent" };
+type EmailCodeEvent = { type: "code"; value: string } | { type: "start"; action: "verify" | "resend" } | { type: "error"; message: string; clear?: boolean } | { type: "sent"; message: string };
 
 export function emailCodeReducer(state: EmailCodeState, event: EmailCodeEvent): EmailCodeState {
   switch (event.type) {
     case "code": return { ...state, code: event.value };
     case "start": return { ...state, pending: event.action, message: null };
     case "error": return { ...state, code: event.clear ? "" : state.code, pending: null, message: event.message };
-    case "sent": return { code: "", pending: null, message: "If your account can receive this email, a new message is on its way. Use the most recent code or link." };
+    case "sent": return { code: "", pending: null, message: event.message };
   }
 }
 
 export function EmailCodeForm({ email, purpose, onBack, redirectTo = "/", title, intro }: { email: string; purpose: "signup" | "login"; onBack(): void; redirectTo?: string; title?: string; intro?: string }) {
   const auth = useAuth();
+  const { t } = useT();
   const [state, dispatch] = useReducer(emailCodeReducer, { code: "", pending: null, message: null });
   const sentRef = useRef(false);
   const verify = async (event: FormEvent) => {
@@ -73,7 +78,7 @@ export function EmailCodeForm({ email, purpose, onBack, redirectTo = "/", title,
     dispatch({ type: "start", action: "verify" });
     const result = await auth.verifyEmailCode(email, state.code);
     // A refused code is cleared, so retyping it fires the check again.
-    if (!result.ok) return dispatch({ type: "error", message: result.message ?? "Please try again.", clear: true });
+    if (!result.ok) return dispatch({ type: "error", message: result.message ?? t("auth.tryAgain"), clear: true });
     // A pro lands on their dashboard; anyone else on the page that was asked for.
     window.location.replace(await landingPath(redirectTo));
   };
@@ -81,7 +86,7 @@ export function EmailCodeForm({ email, purpose, onBack, redirectTo = "/", title,
     if (state.pending) return;
     dispatch({ type: "start", action: "resend" });
     const result = await (purpose === "signup" ? auth.resendEmailConfirmation(email) : auth.requestEmailSignIn(email, redirectTo));
-    dispatch(result.ok ? { type: "sent" } : { type: "error", message: result.message ?? "Please try again." });
+    dispatch(result.ok ? { type: "sent", message: t("auth.sentNotice") } : { type: "error", message: result.message ?? t("auth.tryAgain") });
   };
   // The code is six digits, so the sixth digit is the moment to check it:
   // nobody has to press a button they are already waiting on. A wrong code
@@ -98,12 +103,12 @@ export function EmailCodeForm({ email, purpose, onBack, redirectTo = "/", title,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [complete]);
   return (
-    <AuthFrame title={title ?? (purpose === "signup" ? "Confirm your email" : "Check your email")} description={intro ?? (purpose === "signup"
-      ? `Enter the code we emailed to ${email}, or follow the link in that email.`
-      : `Enter the code sent to ${email}, or follow the link in the email.`)}>
+    <AuthFrame title={title ?? (purpose === "signup" ? t("auth.confirmEmailTitle") : t("auth.checkEmailTitle"))} description={intro ?? (purpose === "signup"
+      ? t("auth.signupCodeIntro", { email })
+      : t("auth.loginCodeIntro", { email }))}>
       <form className="space-y-4" onSubmit={(event) => void verify(event)}>
         <div className="space-y-2">
-          <Label htmlFor="email-code">Email code</Label>
+          <Label htmlFor="email-code">{t("auth.emailCode")}</Label>
           <Input
             id="email-code"
             autoFocus
@@ -120,25 +125,26 @@ export function EmailCodeForm({ email, purpose, onBack, redirectTo = "/", title,
         {state.message ? (
           <p role="status" className="text-sm text-muted-foreground">{state.message}</p>
         ) : purpose === "signup" ? (
-          <p className="text-sm text-muted-foreground">{emailCodeAdvice(email)}</p>
+          <p className="text-sm text-muted-foreground">{t("auth.advice", { email: email.trim() || t("auth.yourEmail") })}</p>
         ) : null}
         <Button className="w-full" type="submit" disabled={!!state.pending || !complete}>
-          {state.pending === "verify" ? "Checking the code…" : "Verify and continue"}
+          {state.pending === "verify" ? t("auth.checking") : t("auth.verify")}
         </Button>
         <Button className="h-11 w-full" variant="outline" type="button" disabled={!!state.pending} onClick={() => void resend()}>
-          {state.pending === "resend" ? "Sending…" : "Send a new code"}
+          {state.pending === "resend" ? t("auth.sending") : t("auth.sendNew")}
         </Button>
         <Button className="h-11 w-full" variant="ghost" type="button" disabled={!!state.pending} onClick={onBack}>
-          Use another email
+          {t("auth.otherEmail")}
         </Button>
       </form>
-      {state.pending === "verify" ? <span className="sr-only" role="status">Checking your code</span> : null}
+      {state.pending === "verify" ? <span className="sr-only" role="status">{t("auth.checkingSr")}</span> : null}
     </AuthFrame>
   );
 }
 
 export function LoginPage({ allowEmailOtp = false, defaultEmailOtp = false, redirectTo = "/" }: { allowEmailOtp?: boolean; defaultEmailOtp?: boolean; redirectTo?: string } = {}) {
   const auth = useAuth();
+  const { t } = useT();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
@@ -162,24 +168,24 @@ export function LoginPage({ allowEmailOtp = false, defaultEmailOtp = false, redi
 
   return (
     <AuthFrame
-      title="Welcome back"
-      description="Continue with your account."
-      footer={<>Need an account? <a className="text-primary underline-offset-4 hover:underline" href={redirectTo === "/manage" || redirectTo === "/tenant" ? `/register?next=${redirectTo}` : "/register"}>Create one</a></>}
+      title={t("auth.welcome")}
+      description={t("auth.continueAccount")}
+      footer={<>{t("auth.needAccount")} <a className="text-primary underline-offset-4 hover:underline" href={redirectTo === "/manage" || redirectTo === "/tenant" ? `/register?next=${redirectTo}` : "/register"}>{t("auth.createOne")}</a></>}
     >
       <form className="space-y-4" onSubmit={(event) => void submit(event)}>
         <div className="space-y-2">
-          <Label htmlFor="login-email">Email</Label>
+          <Label htmlFor="login-email">{t("auth.email")}</Label>
           <Input id="login-email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
         </div>
         {!emailOnly && <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <Label htmlFor="login-password">Password</Label>
-            <a className="text-sm text-primary hover:underline" href="/forgot-password">Forgot password?</a>
+            <Label htmlFor="login-password">{t("auth.password")}</Label>
+            <a className="text-sm text-primary hover:underline" href="/forgot-password">{t("auth.forgot")}</a>
           </div>
           <Input id="login-password" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} />
         </div>}
-        <Button className="w-full" type="submit" disabled={pending}>{pending ? "Please wait…" : emailOnly ? "Send sign-in email" : "Sign in"}</Button>
-        {allowEmailOtp && <Button className="w-full" type="button" variant="ghost" disabled={pending} onClick={() => { setEmailOnly(!emailOnly); setPassword(""); }}>{emailOnly ? "Use a password" : "Sign in with an email code"}</Button>}
+        <Button className="w-full" type="submit" disabled={pending}>{pending ? t("auth.wait") : emailOnly ? t("auth.sendSignInEmail") : t("auth.signIn")}</Button>
+        {allowEmailOtp && <Button className="w-full" type="button" variant="ghost" disabled={pending} onClick={() => { setEmailOnly(!emailOnly); setPassword(""); }}>{emailOnly ? t("auth.usePassword") : t("auth.signInCode")}</Button>}
       </form>
     </AuthFrame>
   );
@@ -191,6 +197,7 @@ export function RegisterPage({ redirectTo = "/" }: { redirectTo?: string } = {})
   // A tenant arriving from an invitation is brought back to join their home.
   const forTenant = redirectTo === "/tenant";
   const auth = useAuth();
+  const { t } = useT();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -211,7 +218,7 @@ export function RegisterPage({ redirectTo = "/" }: { redirectTo?: string } = {})
     setPending(false);
     // What they typed stays in the form, so a refused signup can be retried
     // without entering a name, number and address again.
-    if (!result.ok) return toast.error(result.message ?? "Sign-up did not finish. Check your connection and try again.");
+    if (!result.ok) return toast.error(result.message ?? t("auth.signupFailed"));
     if (result.needsEmailConfirmation) {
       setPassword("");
       setVerificationEmail(email.trim());
@@ -222,17 +229,17 @@ export function RegisterPage({ redirectTo = "/" }: { redirectTo?: string } = {})
 
   return (
     <AuthFrame
-      title={forProperty ? "Create your property account" : forTenant ? "Create your tenant account" : "Create an account"}
-      description={forProperty ? "First your own details. You add your properties next." : forTenant ? "Your own details. You confirm your home next." : "Tell us where the work is, so local pros can quote accurately."}
-      footer={<>Already have an account? <a className="text-primary hover:underline" href={forProperty || forTenant ? `/login?next=${redirectTo}` : "/login"}>Sign in</a></>}
+      title={forProperty ? t("auth.createPropertyTitle") : forTenant ? t("auth.createTenantTitle") : t("auth.createTitle")}
+      description={forProperty ? t("auth.propertyDesc") : forTenant ? t("auth.tenantDesc") : t("auth.createDesc")}
+      footer={<>{t("auth.haveAccount")} <a className="text-primary hover:underline" href={forProperty || forTenant ? `/login?next=${redirectTo}` : "/login"}>{t("auth.signIn")}</a></>}
     >
       <form className="space-y-4" onSubmit={(event) => void submit(event)}>
-        <div className="space-y-2"><Label htmlFor="register-name">Full name</Label><Input id="register-name" autoComplete="name" required value={fullName} onChange={(event) => setFullName(event.target.value)} /></div>
-        <div className="space-y-2"><Label htmlFor="register-email">Email</Label><Input id="register-email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} /></div>
-        <div className="space-y-2"><Label htmlFor="register-password">Password</Label><Input id="register-password" type="password" autoComplete="new-password" minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} /></div>
-        <div className="space-y-2"><Label htmlFor="register-phone">Phone</Label><Input id="register-phone" type="tel" autoComplete="tel" required value={phone} onChange={(event) => setPhone(event.target.value)} /></div>
+        <div className="space-y-2"><Label htmlFor="register-name">{t("auth.fullName")}</Label><Input id="register-name" autoComplete="name" required value={fullName} onChange={(event) => setFullName(event.target.value)} /></div>
+        <div className="space-y-2"><Label htmlFor="register-email">{t("auth.email")}</Label><Input id="register-email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} /></div>
+        <div className="space-y-2"><Label htmlFor="register-password">{t("auth.password")}</Label><Input id="register-password" type="password" autoComplete="new-password" minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} /></div>
+        <div className="space-y-2"><Label htmlFor="register-phone">{t("auth.phone")}</Label><Input id="register-phone" type="tel" autoComplete="tel" required value={phone} onChange={(event) => setPhone(event.target.value)} /></div>
         <div className="space-y-2">
-          <Label htmlFor="register-address">{forProperty || forTenant ? "Your address" : "Service address"}</Label>
+          <Label htmlFor="register-address">{forProperty || forTenant ? t("auth.yourAddress") : t("auth.serviceAddress")}</Label>
           <AddressInput
             id="register-address"
             value={address}
@@ -242,19 +249,18 @@ export function RegisterPage({ redirectTo = "/" }: { redirectTo?: string } = {})
               // The picked address knows its city, so we do not ask twice.
               if (!city) setCity(suggestion.cityLabel);
             }}
-            placeholder="Start typing your address, e.g. 123 Main St"
+            placeholder={t("auth.addressPlaceholder")}
             className="h-[42px] w-full rounded-md border border-input bg-input px-3 text-sm outline-none ring-ring focus:ring-2"
           />
         </div>
-        <div className="space-y-2"><Label htmlFor="register-city">City</Label><Input id="register-city" autoComplete="address-level2" placeholder="Akron, OH" required value={city} onChange={(event) => setCity(event.target.value)} /></div>
+        <div className="space-y-2"><Label htmlFor="register-city">{t("auth.city")}</Label><Input id="register-city" autoComplete="address-level2" placeholder="Akron, OH" required value={city} onChange={(event) => setCity(event.target.value)} /></div>
         <p className="text-xs text-muted-foreground">
-          Your address is only shared with the professional you hire, once they accept your job.
+          {t("auth.addressShared")}
         </p>
         <p className="text-xs text-muted-foreground">
-          We email a code to confirm your address. Hotmail and Outlook addresses are refused by our
-          email sender, so please use Gmail or another provider.
+          {t("auth.emailNote")}
         </p>
-        <Button className="w-full" type="submit" disabled={pending}>{pending ? "Creating account…" : "Create account"}</Button>
+        <Button className="w-full" type="submit" disabled={pending}>{pending ? t("auth.creating") : t("auth.createAccount")}</Button>
       </form>
     </AuthFrame>
   );
@@ -262,6 +268,7 @@ export function RegisterPage({ redirectTo = "/" }: { redirectTo?: string } = {})
 
 export function ForgotPasswordPage() {
   const auth = useAuth();
+  const { t } = useT();
   const [email, setEmail] = useState("");
   const [pending, setPending] = useState(false);
   // Set when a used or expired reset link sent the person back here.
@@ -278,19 +285,19 @@ export function ForgotPasswordPage() {
     const result = await auth.requestPasswordReset(email);
     setPending(false);
     if (result.ok) setExpired(false);
-    result.ok ? toast.success("If this email is registered, you will receive a reset message.") : toast.error(result.message);
+    result.ok ? toast.success(t("auth.resetSent")) : toast.error(result.message);
   };
 
   return (
-    <AuthFrame title="Reset password" description="We will send a reset link to your email." footer={<a className="text-primary hover:underline" href="/login">Back to sign in</a>}>
+    <AuthFrame title={t("auth.resetTitle")} description={t("auth.resetDesc")} footer={<a className="text-primary hover:underline" href="/login">{t("auth.backToSignIn")}</a>}>
       {expired ? (
         <p role="alert" className="mb-4 rounded-md bg-[#FFF4E5] px-3 py-2 text-sm text-[#B26A00]" data-testid="reset-link-expired">
-          That reset link has expired or was already used. Each link works once. Enter your email to get a new one.
+          {t("auth.resetExpired")}
         </p>
       ) : null}
       <form className="space-y-4" onSubmit={(event) => void submit(event)}>
-        <div className="space-y-2"><Label htmlFor="reset-email">Email</Label><Input id="reset-email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} /></div>
-        <Button className="w-full" type="submit" disabled={pending}>{pending ? "Sending…" : "Send reset email"}</Button>
+        <div className="space-y-2"><Label htmlFor="reset-email">{t("auth.email")}</Label><Input id="reset-email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} /></div>
+        <Button className="w-full" type="submit" disabled={pending}>{pending ? t("auth.sending") : t("auth.sendReset")}</Button>
       </form>
     </AuthFrame>
   );
@@ -298,6 +305,7 @@ export function ForgotPasswordPage() {
 
 export function ResetPasswordPage() {
   const auth = useAuth();
+  const { t } = useT();
   const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
   if (auth.status === "loading") return <LoadingAuth />;
@@ -307,11 +315,11 @@ export function ResetPasswordPage() {
   if (auth.status === "anonymous") {
     return (
       <AuthFrame
-        title="This reset link is no longer valid"
-        description="It has expired or was already used. Each link works once."
-        footer={<a className="text-primary hover:underline" href="/login">Back to sign in</a>}
+        title={t("auth.invalidLinkTitle")}
+        description={t("auth.invalidLinkDesc")}
+        footer={<a className="text-primary hover:underline" href="/login">{t("auth.backToSignIn")}</a>}
       >
-        <Button asChild className="w-full"><a href="/forgot-password">Send a new reset link</a></Button>
+        <Button asChild className="w-full"><a href="/forgot-password">{t("auth.sendNewLink")}</a></Button>
       </AuthFrame>
     );
   }
@@ -322,15 +330,15 @@ export function ResetPasswordPage() {
     const result = await auth.updatePassword(password);
     setPending(false);
     if (!result.ok) return toast.error(result.message);
-    toast.success("Password updated.");
+    toast.success(t("auth.passwordUpdated"));
     window.location.replace("/login");
   };
 
   return (
-    <AuthFrame title="Set a new password" description="Enter a new password for your account.">
+    <AuthFrame title={t("auth.setNewTitle")} description={t("auth.setNewDesc")}>
       <form className="space-y-4" onSubmit={(event) => void submit(event)}>
-        <div className="space-y-2"><Label htmlFor="new-password">New password</Label><Input id="new-password" type="password" autoComplete="new-password" minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} /></div>
-        <Button className="w-full" type="submit" disabled={pending}>{pending ? "Saving…" : "Save new password"}</Button>
+        <div className="space-y-2"><Label htmlFor="new-password">{t("auth.newPassword")}</Label><Input id="new-password" type="password" autoComplete="new-password" minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} /></div>
+        <Button className="w-full" type="submit" disabled={pending}>{pending ? t("auth.saving") : t("auth.saveNew")}</Button>
       </form>
     </AuthFrame>
   );

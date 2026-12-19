@@ -167,30 +167,55 @@ export function availableForEmergency(
 }
 
 /** A short label for a card. Never claims more than the facts support. */
+/** The words an availability label is made of, so it can be shown in other languages. */
+export interface AvailabilityWords {
+  availableNow: string;
+  hoursListed: string;
+  today: string;
+  tomorrow: string;
+  weekdays: readonly string[];
+  /** "Back Monday at 9:00 AM" */
+  back: (day: string, time: string) => string;
+  hoursOnRequest: string;
+  notTakingWork: string;
+}
+
+export const ENGLISH_AVAILABILITY_WORDS: AvailabilityWords = {
+  availableNow: "Available now",
+  hoursListed: "Hours listed",
+  today: "today",
+  tomorrow: "tomorrow",
+  weekdays: WEEKDAY_NAME,
+  back: (day, time) => "Back " + day + " at " + time,
+  hoursOnRequest: "Hours on request",
+  notTakingWork: "Not taking work",
+};
+
 export function availabilityLabel(
   facts: AvailabilityFacts,
   now: Date,
   timeZone: string = MARKET_TIMEZONE,
+  words: AvailabilityWords = ENGLISH_AVAILABILITY_WORDS,
 ): string {
   switch (availabilityState(facts, now, timeZone)) {
     case "available":
-      return "Available now";
+      return words.availableNow;
     case "open-later": {
       const next = nextOpening(facts, now, timeZone);
-      if (!next) return "Hours listed";
+      if (!next) return words.hoursListed;
       const clock = zonedClock(now, timeZone);
       const dayLabel =
         next.daysAhead === 0
-          ? "today"
+          ? words.today
           : next.daysAhead === 1
-            ? "tomorrow"
-            : WEEKDAY_NAME[(clock.weekday + next.daysAhead) % 7];
-      return "Back " + dayLabel + " at " + formatMinute(next.window.startMinute);
+            ? words.tomorrow
+            : words.weekdays[(clock.weekday + next.daysAhead) % 7];
+      return words.back(dayLabel, formatMinute(next.window.startMinute));
     }
     case "unlisted":
-      return "Hours on request";
+      return words.hoursOnRequest;
     default:
-      return "Not taking work";
+      return words.notTakingWork;
   }
 }
 

@@ -5,6 +5,7 @@ import { BellRing, Check } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { getSupabase } from "@/lib/supabase";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * The waitlist for a trade with no professional behind it yet. It says plainly
@@ -12,6 +13,8 @@ import { getSupabase } from "@/lib/supabase";
  * owner can see how much demand there is — it does not pretend to book a visit.
  */
 export function ServiceWaitlist({ slug, name }: { slug: string; name: string }) {
+  const { t } = useT();
+  const lower = name.toLowerCase();
   const [email, setEmail] = useState("");
   const [note, setNote] = useState("");
   const [state, setState] = useState<"idle" | "saving" | "done">("idle");
@@ -21,7 +24,7 @@ export function ServiceWaitlist({ slug, name }: { slug: string; name: string }) 
     event.preventDefault();
     const supabase = getSupabase();
     if (!supabase) {
-      setError("The site cannot save this right now. Please try again later.");
+      setError(t("waitlist.cannotSave"));
       return;
     }
     setState("saving");
@@ -36,7 +39,7 @@ export function ServiceWaitlist({ slug, name }: { slug: string; name: string }) 
     // "Already on the list" is success, not a failure to report.
     if (insertError && insertError.code !== "23505") {
       setState("idle");
-      setError("That could not be saved. Check the email address and try again.");
+      setError(t("waitlist.saveFailed"));
       return;
     }
     setState("done");
@@ -46,10 +49,10 @@ export function ServiceWaitlist({ slug, name }: { slug: string; name: string }) 
     return (
       <div className="mx-auto max-w-[560px] rounded-xl border border-[#CBE7D3] bg-[#F3FBF5] p-5 text-left">
         <p className="flex items-center gap-2 font-semibold text-[#1B7F3B]">
-          <Check className="h-4 w-4" aria-hidden="true" /> You are on the list
+          <Check className="h-4 w-4" aria-hidden="true" /> {t("waitlist.onList")}
         </p>
         <p className="mt-1 text-[13.5px] text-foreground/80">
-          We will write to {email.trim()} as soon as a {name.toLowerCase()} professional serves your area. Nothing has been booked.
+          {t("waitlist.willWrite", { email: email.trim(), name: lower })}
         </p>
       </div>
     );
@@ -58,7 +61,7 @@ export function ServiceWaitlist({ slug, name }: { slug: string; name: string }) 
   return (
     <form onSubmit={(event) => void join(event)} className="mx-auto max-w-[560px] text-left">
       <label className="block">
-        <span className="mb-1 block text-[12.5px] font-bold text-foreground/70">Your email</span>
+        <span className="mb-1 block text-[12.5px] font-bold text-foreground/70">{t("waitlist.yourEmail")}</span>
         <input
           type="email"
           required
@@ -70,22 +73,22 @@ export function ServiceWaitlist({ slug, name }: { slug: string; name: string }) 
         />
       </label>
       <label className="mt-2 block">
-        <span className="mb-1 block text-[12.5px] font-bold text-foreground/70">What do you need? (optional)</span>
+        <span className="mb-1 block text-[12.5px] font-bold text-foreground/70">{t("waitlist.need")}</span>
         <input
           type="text"
           value={note}
           disabled={state === "saving"}
           onChange={(event) => setNote(event.target.value)}
-          placeholder={`e.g. gutters cleaned before winter`}
+          placeholder={t("waitlist.needPlaceholder")}
           className="h-[42px] w-full rounded-md border border-input bg-input px-3 text-sm outline-none ring-ring focus:ring-2"
         />
       </label>
       {error ? <p role="alert" className="mt-2 text-[13px] text-destructive">{error}</p> : null}
       <Button type="submit" className="mt-3 w-full" disabled={state === "saving" || !email.includes("@")}>
-        <BellRing className="h-4 w-4" aria-hidden="true" /> {state === "saving" ? "Saving…" : `Notify me about ${name.toLowerCase()}`}
+        <BellRing className="h-4 w-4" aria-hidden="true" /> {state === "saving" ? t("waitlist.saving") : t("waitlist.notify", { name: lower })}
       </Button>
       <p className="mt-2 text-[12px] text-muted-foreground">
-        We only use this to contact you about {name.toLowerCase()} in your area. It is not a booking and nothing is charged.
+        {t("waitlist.fine", { name: lower })}
       </p>
     </form>
   );

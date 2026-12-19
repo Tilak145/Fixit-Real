@@ -102,7 +102,7 @@ export default async function HomePage({
   searchParams: Promise<{ city?: string }>;
 }) {
   const { city: cityParam } = await searchParams;
-  const { t, tOr } = await getT();
+  const { locale, t, tOr } = await getT();
   const { configured, categories, pros, featured, cities, chosenCity } = await getHomeData(cityParam);
   // Point "see more" at a category that has professionals behind it.
   // Service links carry the city, so the list they open is that city's.
@@ -220,7 +220,7 @@ export default async function HomePage({
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {featured.map((pro) => (
-              <FeaturedProCard key={pro.id} pro={pro} />
+              <FeaturedProCard key={pro.id} pro={pro} locale={locale} />
             ))}
           </div>
         </section>
@@ -304,7 +304,7 @@ export default async function HomePage({
                   instead of stretching across the row. */}
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
                 {pros.map((p) => (
-                  <ProCard key={p.id} pro={p} />
+                  <ProCard key={p.id} pro={p} locale={locale} />
                 ))}
               </div>
             </>

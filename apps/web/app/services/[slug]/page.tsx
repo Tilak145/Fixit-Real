@@ -8,7 +8,8 @@ import { ServiceWaitlist } from "@/components/fixit/service-waitlist";
 import { listCategories, searchPros, getCategory, resolveVisitorCity } from "@/lib/fixit-server";
 import { parseFilter, parsePage } from "@/lib/pro-ranking";
 import { serviceDescription, serviceTitle } from "@/lib/page-titles";
-import { SERVICE_CONTENT } from "@/lib/service-content";
+import { SERVICE_CONTENT, SERVICE_CONTENT_ES } from "@/lib/service-content";
+import { getT } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +48,12 @@ export default async function ServiceCategoryPage({
     listCategories(),
   ]);
   const cityQuery = chosenCity ? `?city=${encodeURIComponent(chosenCity)}` : "";
-  const extra = SERVICE_CONTENT[slug];
+  const { locale, t, tOr } = await getT();
+  // The words of the page in the visitor's language; English is the original.
+  const extra = locale === "es" && SERVICE_CONTENT_ES[slug] ? { ...SERVICE_CONTENT[slug], ...SERVICE_CONTENT_ES[slug] } : SERVICE_CONTENT[slug];
+  const nameOf = (slug: string, fallback: string) => tOr(`svc.${slug}`, fallback);
+  const name = nameOf(category.slug, category.name);
+  const nameLower = name.toLowerCase();
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -55,13 +61,15 @@ export default async function ServiceCategoryPage({
       <section className="bg-secondary px-6 py-12 text-white">
         <div className="mx-auto max-w-[1280px]">
           <h1 className="mb-2 font-display text-4xl font-bold">
-            {extra ? `${extra.heading} in ${chosenCity ?? "Akron, Ohio"}` : `${category.name} Services${chosenCity ? ` in ${chosenCity}` : ""}`}
+            {extra
+              ? t("service.headingIn", { heading: extra.heading, city: chosenCity ?? t("service.defaultCity") })
+              : chosenCity ? t("service.titleIn", { name, city: chosenCity }) : t("service.title", { name })}
           </h1>
           <p className="text-[#DCE6F2]">
             {/* Never say pros are ready on a page that has none. */}
             {result.matched === 0
-              ? "Describe the problem once. We are still signing up local pros for this."
-              : `Trusted ${category.name.toLowerCase()} professionals ${chosenCity ? `who serve ${chosenCity}` : "near you"}, ready to quote your job.`}
+              ? t("service.noProsIntro")
+              : chosenCity ? t("service.trustedIn", { name: nameLower, city: chosenCity }) : t("service.trustedNear", { name: nameLower })}
           </p>
         </div>
       </section>
@@ -78,7 +86,7 @@ export default async function ServiceCategoryPage({
                   : "border-border bg-card text-foreground/70 hover:border-primary"
               }`}
             >
-              {c.name}
+              {nameOf(c.slug, c.name)}
             </Link>
           ))}
         </div>
@@ -87,30 +95,28 @@ export default async function ServiceCategoryPage({
           <div className="rounded-xl border border-border bg-card p-8 sm:p-10">
             <div className="mx-auto max-w-[720px] text-center">
               <span className="mb-4 inline-flex rounded-full bg-[#FFF7EC] px-3 py-1 text-[12px] font-bold uppercase tracking-wide text-[#B26A00]">
-                We are signing up pros here
+                {t("service.signingUp")}
               </span>
               <h2 className="mb-2 font-display text-2xl font-semibold">
-                No {category.name.toLowerCase()} professional serves {chosenCity ?? "this area"} yet
+                {t("service.noneTitle", { name: nameLower, where: chosenCity ?? t("service.thisArea") })}
               </h2>
               <p className="mx-auto mb-6 max-w-[560px] text-sm leading-relaxed text-muted-foreground">
-                FixIt only lists a business after someone has checked the business details, so there is nobody to
-                send this to today. Leave your email and we will tell you when there is. If you need it done now,
-                post the job anyway: it stays open and reaches the first {category.name.toLowerCase()} professional who joins.
+                {t("service.noneText", { name: nameLower })}
               </p>
             </div>
-            <ServiceWaitlist slug={category.slug} name={category.name} />
+            <ServiceWaitlist slug={category.slug} name={name} />
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <Link
                 href={`/request?service=${category.slug}${chosenCity ? `&city=${encodeURIComponent(chosenCity)}` : ""}`}
                 className="rounded-md bg-accent px-6 py-3 text-sm font-bold text-accent-foreground hover:bg-accent/90"
               >
-                Post the job now
+                {t("service.postNow")}
               </Link>
               <Link
                 href="/#services"
                 className="rounded-md border border-border bg-card px-6 py-3 text-sm font-bold text-foreground/80 hover:border-primary"
               >
-                Browse other services
+                {t("service.browse")}
               </Link>
             </div>
           </div>
@@ -124,6 +130,7 @@ export default async function ServiceCategoryPage({
             hasMore={result.hasMore}
             basePath={`/services/${slug}`}
             city={chosenCity}
+            locale={locale}
           />
         )}
 
@@ -143,11 +150,11 @@ export default async function ServiceCategoryPage({
                 href={`/request?service=${category.slug}${chosenCity ? `&city=${encodeURIComponent(chosenCity)}` : ""}`}
                 className="mt-5 inline-flex rounded-md bg-accent px-6 py-3 text-sm font-bold text-accent-foreground hover:bg-accent/90"
               >
-                Describe your problem
+                {t("service.describe")}
               </Link>
             </div>
             <div className="max-w-[760px]">
-              <h2 className="mb-4 font-display text-2xl font-semibold">Common questions</h2>
+              <h2 className="mb-4 font-display text-2xl font-semibold">{t("service.faq")}</h2>
               {extra.tips.map((tip) => (
                 <div key={tip.question} className="mb-4">
                   <h3 className="mb-1 text-[15px] font-bold">{tip.question}</h3>

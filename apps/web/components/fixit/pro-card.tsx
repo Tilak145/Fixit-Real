@@ -7,19 +7,22 @@ import {
   MARKET_TIMEZONE,
   type AvailabilityFacts,
 } from "@/lib/fixit-live-availability";
+import { translate } from "@/lib/i18n/translate";
+import { availabilityWordsFor } from "@/lib/i18n/availability";
+import type { Locale } from "@/lib/i18n/locales";
 
 /** The badge shown next to a business name once FixIt has verified it. */
-export function VerifiedCheck({ className = "" }: { className?: string }) {
+export function VerifiedCheck({ className = "", locale = "en" }: { className?: string; locale?: Locale }) {
   return (
     <span
       className={
         "ml-1.5 inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-[#E9F1FB] px-2 py-0.5 align-middle font-sans text-[11px] font-bold leading-4 text-[#1565C0] " +
         className
       }
-      title="Verified by FixIt: licence and insurance checked"
+      title={translate(locale, "pro.verifiedTitle")}
     >
       <BadgeCheck className="h-3.5 w-3.5 flex-none text-[#1D9BF0]" aria-hidden="true" />
-      FixIt Verified
+      {translate(locale, "pro.verified")}
     </span>
   );
 }
@@ -46,7 +49,7 @@ export function factsOf(pro: ProSummary): AvailabilityFacts {
 }
 
 /** The badge on a pro's photo. It says only what the schedule supports. */
-export function AvailabilityBadge({ pro, now }: { pro: ProSummary; now: Date }) {
+export function AvailabilityBadge({ pro, now, locale = "en" }: { pro: ProSummary; now: Date; locale?: Locale }) {
   const facts = factsOf(pro);
   const state = availabilityState(facts, now);
   const style =
@@ -60,12 +63,12 @@ export function AvailabilityBadge({ pro, now }: { pro: ProSummary; now: Date }) 
       className={"absolute bottom-2.5 left-2.5 rounded-md px-2.5 py-1 text-[11.5px] font-bold " + style}
       title={`Times are shown in ${MARKET_TIMEZONE.replace("_", " ")}`}
     >
-      {availabilityLabel(facts, now)}
+      {availabilityLabel(facts, now, MARKET_TIMEZONE, availabilityWordsFor(locale))}
     </span>
   );
 }
 
-export function ProCard({ pro, now = new Date() }: { pro: ProSummary; now?: Date }) {
+export function ProCard({ pro, now = new Date(), locale = "en" }: { pro: ProSummary; now?: Date; locale?: Locale }) {
   return (
     <div className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm transition-shadow hover:shadow-md">
       <div className="relative h-[180px] bg-muted">
@@ -86,12 +89,12 @@ export function ProCard({ pro, now = new Date() }: { pro: ProSummary; now?: Date
             {pro.business_name.slice(0, 2).toUpperCase()}
           </div>
         )}
-        <AvailabilityBadge pro={pro} now={now} />
+        <AvailabilityBadge pro={pro} now={now} locale={locale} />
       </div>
       <div className="flex flex-1 flex-col p-4">
         <div className="font-display text-[17px] font-semibold text-foreground">
           {pro.business_name}
-          {pro.verified ? <VerifiedCheck /> : null}
+          {pro.verified ? <VerifiedCheck locale={locale} /> : null}
         </div>
         <div className="mb-3 mt-1.5 flex items-center gap-2">
           {pro.review_count > 0 ? (
@@ -101,7 +104,7 @@ export function ProCard({ pro, now = new Date() }: { pro: ProSummary; now?: Date
               <span className="text-[13px] text-muted-foreground">({pro.review_count})</span>
             </>
           ) : (
-            <span className="text-[13px] font-semibold text-muted-foreground">New on FixIt · No reviews yet</span>
+            <span className="text-[13px] font-semibold text-muted-foreground">{translate(locale, "pro.noReviews")}</span>
           )}
         </div>
         <div className="mt-auto flex items-center justify-between">
@@ -113,7 +116,7 @@ export function ProCard({ pro, now = new Date() }: { pro: ProSummary; now?: Date
             href={`/pros/${pro.id}`}
             className="rounded-md bg-primary px-4 py-2.5 text-[13.5px] font-bold text-primary-foreground hover:bg-primary/90"
           >
-            View Profile
+            {translate(locale, "pro.viewProfile")}
           </Link>
         </div>
       </div>
