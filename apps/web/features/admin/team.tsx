@@ -186,6 +186,8 @@ export function AdminTeam({ selfId }: { selfId: string | null }) {
   const saved = async () => {
     await queryClient.invalidateQueries({ queryKey: ["admin-team"] });
     await queryClient.invalidateQueries({ queryKey: ["admin-directory"] });
+    // The badge in the menu shows the person's own title, so it follows a change here.
+    await queryClient.invalidateQueries({ queryKey: ["admin-my-title"] });
   };
 
   const add = useMutation({
