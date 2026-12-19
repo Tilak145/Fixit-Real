@@ -51,6 +51,20 @@ const sections: PolicySection[] = [
     ],
   },
   {
+    heading: "Landlords, property managers and tenants",
+    paragraphs: [
+      "FixIt also has tools for landlords and property managers, and a tenant area where a renter can report a problem in their home. This section explains what those tools hold.",
+    ],
+    items: [
+      "Landlords and property managers give us their company name and contact details, and the properties and units they manage. They may add their tenants' names, contact details and a join code so a tenant can link to their home.",
+      "Tenants give us their name and contact details, the code their landlord gave them, and the repair reports they send: the kind of problem, a short title, what is wrong, when someone is home, whether it is urgent, and up to five photos or short videos.",
+      "A tenant sees only their own home and their own reports. A landlord or property manager sees only the properties, tenants and reports in their own account, and the team they invite sees only what their role allows.",
+      "If a landlord asks a professional to quote or do a repair, that professional receives the repair details they need to price and do the job, such as the description, photos, the property address and when someone is home. We share only what the job needs.",
+      "Our support and management team can see these records to approve a landlord's account, answer questions and resolve disputes.",
+      "A landlord is responsible for having the right to give us their tenants' details and for using them only to manage the property.",
+    ],
+  },
+  {
     heading: "Who we share it with",
     paragraphs: [
       "We share information only with the people and services needed to run FixIt: the professional you hire, our hosting and database provider, our email provider, and our payment provider. We may also share information when the law requires it or when we must protect someone from harm.",

@@ -1,7 +1,7 @@
 import { POLICY_LINKS, POLICY_UPDATED, PolicyLayout, policyMetadata, type PolicySection } from "@/components/fixit/policy-page";
 import { SITE_EMAIL } from "@/lib/site-contact";
 
-export const metadata = policyMetadata("Terms of Use", "The rules for using FixIt as a homeowner or a visitor.");
+export const metadata = policyMetadata("Terms of Use", "The rules for using FixIt as a homeowner, landlord, tenant or visitor.");
 
 const sections: PolicySection[] = [
   {
@@ -47,6 +47,24 @@ const sections: PolicySection[] = [
     ],
   },
   {
+    heading: "Landlords and property managers",
+    items: [
+      "You may add a property only if you own it or are allowed to manage it, and you are responsible for the details you enter about it and about your tenants.",
+      "Give tenants' details to FixIt only so you can manage the property and its repairs, and only where you have the right to share them.",
+      "A company account is checked and approved by FixIt before it can be used, and we may refuse or suspend one that looks false or misused.",
+      "Prices, start dates, warranties and payment for a repair are agreed between you and the professional. FixIt does not set them, guarantee them or collect rent.",
+      "FixIt is not a party to any lease, and it does not give legal advice or settle disputes between a landlord and a tenant.",
+    ],
+  },
+  {
+    heading: "Tenants",
+    items: [
+      "Join a home only with a code your own landlord gave you, and only for a home where you live.",
+      "Keep your code private. Report real problems in your own home, honestly, and with photos of that home only.",
+      "A report goes to your landlord or property manager, who decides what happens next. A report is not a 911 call: if anyone is in danger, there is a fire or you smell gas, leave and call 911 first.",
+    ],
+  },
+  {
     heading: "Emergencies",
     paragraphs: [
       "FixIt can mark a request as an emergency and show it to professionals who accept emergency work, but a request is not a 911 call. For a gas leak, fire, live electrical hazard or a medical emergency, call 911 first.",
@@ -79,7 +97,7 @@ export default function TermsOfUsePage() {
       title="Terms of Use"
       href="/policies/terms"
       updated={POLICY_UPDATED}
-      intro="These are the rules for using FixIt as a homeowner. They are written to be read, not to hide anything: what we do, what you agree to, and what happens when something goes wrong."
+      intro="These are the rules for using FixIt as a homeowner, a landlord or property manager, or a tenant. They are written to be read, not to hide anything: what we do, what you agree to, and what happens when something goes wrong."
       sections={sections}
       related={POLICY_LINKS}
     />
