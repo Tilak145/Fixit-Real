@@ -9,21 +9,29 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/lib/auth-context";
 import { createAppQueryClient } from "@/lib/query-client";
+import { I18nProvider } from "@/lib/i18n/client";
+import type { Locale } from "@/lib/i18n/locales";
 
-export function AppProviders({ children, designTheme }: PropsWithChildren<{ designTheme: DesignTheme }>) {
+export function AppProviders({
+  children,
+  designTheme,
+  locale,
+}: PropsWithChildren<{ designTheme: DesignTheme; locale: Locale }>) {
   const [queryClient] = useState(createAppQueryClient);
 
   return (
     <AppErrorBoundary>
       <DesignThemeProvider designTheme={designTheme}>
-        <QueryClientProvider client={queryClient}>
-          <AuthProvider>
-            <TooltipProvider>
-              {children}
-              <Toaster position="top-right" richColors closeButton />
-            </TooltipProvider>
-          </AuthProvider>
-        </QueryClientProvider>
+        <I18nProvider locale={locale}>
+          <QueryClientProvider client={queryClient}>
+            <AuthProvider>
+              <TooltipProvider>
+                {children}
+                <Toaster position="top-right" richColors closeButton />
+              </TooltipProvider>
+            </AuthProvider>
+          </QueryClientProvider>
+        </I18nProvider>
       </DesignThemeProvider>
     </AppErrorBoundary>
   );

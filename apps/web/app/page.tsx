@@ -9,6 +9,8 @@ import type { ProSummary } from "@/lib/fixit";
 import { listCategories, listPros, listCategoryProCounts, resolveVisitorCity, isBackendConfigured } from "@/lib/fixit-server";
 import { ServiceIcon, CORE_CATEGORIES } from "@/components/fixit/service-icons";
 import { HeroSearch } from "@/components/fixit/hero-search";
+import { getT } from "@/lib/i18n/server";
+import type { MessageKey } from "@/lib/i18n/messages/en";
 
 export const dynamic = "force-dynamic";
 
@@ -61,44 +63,20 @@ async function getHomeData(cityParam?: string) {
   };
 }
 
-const STEPS = [
-  {
-    title: "Describe the job",
-    text: "Tell us what's wrong and where you are. Add photos or a short video so pros can see the problem.",
-  },
-  {
-    title: "Compare itemized quotes",
-    text: "Matching local pros send their price, with labor, materials, timing and warranty laid out side by side.",
-  },
-  {
-    title: "Choose your pro",
-    text: "Accept the quote you want. The others close, and only your chosen pro receives your contact details.",
-  },
+// The words live in lib/i18n/messages, so each can be shown in the visitor's language.
+const STEPS: { title: MessageKey; text: MessageKey }[] = [
+  { title: "home.step1Title", text: "home.step1Text" },
+  { title: "home.step2Title", text: "home.step2Text" },
+  { title: "home.step3Title", text: "home.step3Text" },
 ];
 
 // Each of these is a rule the product enforces, not a marketing claim. Keep them
 // that way: a line belongs here only if the site really does it.
-const PROMISES = [
-  {
-    icon: BadgeCheck,
-    title: "“Verified” means checked",
-    text: "A pro earns the badge only after a person confirms their license with the state register and reviews their insurance certificate.",
-  },
-  {
-    icon: FileText,
-    title: "Prices you can compare",
-    text: "Every quote is broken down the same way, so differences and gaps are easy to spot before you decide.",
-  },
-  {
-    icon: Star,
-    title: "Reviews from finished jobs",
-    text: "Only a customer whose job with that pro is complete can review them, so ratings come from real work.",
-  },
-  {
-    icon: Lock,
-    title: "Your details stay private",
-    text: "Your phone number and address go only to the pro you choose. No cold calls from everyone else.",
-  },
+const PROMISES: { icon: typeof BadgeCheck; title: MessageKey; text: MessageKey }[] = [
+  { icon: BadgeCheck, title: "home.promise1Title", text: "home.promise1Text" },
+  { icon: FileText, title: "home.promise2Title", text: "home.promise2Text" },
+  { icon: Star, title: "home.promise3Title", text: "home.promise3Text" },
+  { icon: Lock, title: "home.promise4Title", text: "home.promise4Text" },
 ];
 
 // A trial: each service icon gets its own color. A service not listed here
@@ -116,11 +94,7 @@ const SERVICE_COLORS: Record<string, string> = {
   landscaping: "#16A34A",
 };
 
-const PRO_BENEFITS = [
-  "First 100 pros: 2 months free, then 20% off your first paid month",
-  "A flat monthly fee, never charged per lead",
-  "See the job, location and budget before you quote",
-];
+const PRO_BENEFITS: MessageKey[] = ["home.proBenefit1", "home.proBenefit2", "home.proBenefit3"];
 
 export default async function HomePage({
   searchParams,
@@ -128,6 +102,7 @@ export default async function HomePage({
   searchParams: Promise<{ city?: string }>;
 }) {
   const { city: cityParam } = await searchParams;
+  const { t, tOr } = await getT();
   const { configured, categories, pros, featured, cities, chosenCity } = await getHomeData(cityParam);
   // Point "see more" at a category that has professionals behind it.
   // Service links carry the city, so the list they open is that city's.
@@ -163,28 +138,28 @@ export default async function HomePage({
             {chosenCity ? (
               <p className="mb-3 flex items-center gap-2 text-sm font-bold text-[#F59A3D]">
                 <MapPin className="h-4 w-4" aria-hidden="true" />
-                Home services in {chosenCity}
+                {t("home.servicesIn", { city: chosenCity })}
               </p>
             ) : null}
             <h1 className="mb-3 max-w-[440px] font-display text-[26px] font-bold leading-[1.1] tracking-tight sm:text-[30px] lg:text-[32px]">
-              Find a local pro you can trust with your home
+              {t("home.heroTitle")}
             </h1>
             <p className="mb-5 max-w-[500px] text-[15px] leading-relaxed text-[#DCE6F2] sm:mb-6 sm:text-base">
-              Describe your job once, compare itemized quotes from local professionals, and choose the right one.
+              {t("home.heroText")}
             </p>
             <ul className="flex flex-wrap gap-x-5 gap-y-2 sm:gap-x-7">
-              {["Free to request", "No obligation", "No cold calls", "4 prices at most"].map((label) => (
-                <li key={label} className="flex items-center gap-2 text-[15px] font-semibold">
+              {(["home.point1", "home.point2", "home.point3", "home.point4"] as MessageKey[]).map((key) => (
+                <li key={key} className="flex items-center gap-2 text-[15px] font-semibold">
                   <Check className="h-[18px] w-[18px] flex-none text-[#F59A3D]" aria-hidden="true" />
-                  {label}
+                  {t(key)}
                 </li>
               ))}
             </ul>
           </div>
 
           <div className="rounded-xl bg-card p-5 text-card-foreground shadow-2xl sm:p-6">
-            <h2 className="mb-1 font-display text-xl font-semibold">Get free quotes</h2>
-            <p className="mb-4 text-sm text-muted-foreground">Tell us about your job. It only takes a minute.</p>
+            <h2 className="mb-1 font-display text-xl font-semibold">{t("home.getQuotesTitle")}</h2>
+            <p className="mb-4 text-sm text-muted-foreground">{t("home.getQuotesText")}</p>
             <HeroSearch cities={cities} chosenCity={chosenCity} />
           </div>
         </div>
@@ -192,8 +167,8 @@ export default async function HomePage({
 
       {/* Services */}
       <section id="services" className="mx-auto w-full max-w-[1280px] scroll-mt-20 px-4 py-6 sm:px-6 lg:py-8">
-        <h2 className="mb-0.5 font-display text-xl font-semibold sm:text-[22px]">What can we help you fix?</h2>
-        <p className="mb-4 text-sm text-muted-foreground">Choose a service to get started.</p>
+        <h2 className="mb-0.5 font-display text-xl font-semibold sm:text-[22px]">{t("home.fixTitle")}</h2>
+        <p className="mb-4 text-sm text-muted-foreground">{t("home.fixText")}</p>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-2.5 lg:grid-cols-5">
           {categories.map((c) => (
             <Link
@@ -212,18 +187,18 @@ export default async function HomePage({
                 <ServiceIcon name={c.slug} className="h-[18px] w-[18px]" aria-hidden="true" />
               </span>
               <span className="flex min-w-0 flex-col">
-                <span className="font-display text-[13px] font-semibold leading-tight text-foreground sm:text-sm">{c.name}</span>
+                <span className="font-display text-[13px] font-semibold leading-tight text-foreground sm:text-sm">{tOr(`svc.${c.slug}`, c.name)}</span>
                 {/* A service with no pros yet opens its waitlist, so the card still leads somewhere. */}
                 {/* Only professionals who can be reached this minute are counted,
                     so the card never promises someone who is not working. */}
                 {c.availableNow > 0 ? (
                   <span className="mt-0.5 flex items-center gap-1.5 text-xs font-semibold text-[#1E7B3C]">
                     <span className="h-1.5 w-1.5 rounded-full bg-[#2E9E4F]" aria-hidden="true" />
-                    {c.availableNow} available now
+                    {t("home.availableNow", { n: c.availableNow })}
                   </span>
                 ) : c.pros > 0 ? (
                   <span className="mt-0.5 text-xs text-muted-foreground">
-                    {c.pros} local {c.pros === 1 ? "pro" : "pros"}
+                    {t(c.pros === 1 ? "home.localPro" : "home.localPros", { n: c.pros })}
                   </span>
                 ) : null}
               </span>
@@ -239,9 +214,9 @@ export default async function HomePage({
         <section id="featured" className="mx-auto w-full max-w-[1280px] scroll-mt-20 px-4 pb-6 sm:px-6 lg:pb-8">
           <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <h2 className="font-display text-xl font-semibold sm:text-[22px]">
-              Featured professionals{chosenCity ? ` in ${chosenCity}` : ""}
+              {chosenCity ? t("home.featuredTitleIn", { city: chosenCity }) : t("home.featuredTitle")}
             </h2>
-            <p className="text-[12.5px] text-muted-foreground">Featured spots are paid placements.</p>
+            <p className="text-[12.5px] text-muted-foreground">{t("home.featuredNote")}</p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {featured.map((pro) => (
@@ -254,8 +229,8 @@ export default async function HomePage({
       {/* How it works */}
       <section id="how-it-works" className="scroll-mt-20 border-y border-border bg-card py-14 lg:py-20">
         <div className="mx-auto max-w-[1280px] px-4 sm:px-6">
-          <h2 className="mb-2 font-display text-[28px] font-semibold sm:text-[32px]">How FixIt works</h2>
-          <p className="mb-10 text-base text-muted-foreground">Three steps, with no phone calls to chase.</p>
+          <h2 className="mb-2 font-display text-[28px] font-semibold sm:text-[32px]">{t("home.howTitle")}</h2>
+          <p className="mb-10 text-base text-muted-foreground">{t("home.howText")}</p>
           <ol className="grid gap-8 md:grid-cols-3 md:gap-10">
             {STEPS.map((step, index) => (
               <li key={step.title} className="relative">
@@ -265,8 +240,8 @@ export default async function HomePage({
                 <span className="mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-primary font-display text-base font-semibold text-primary-foreground">
                   {index + 1}
                 </span>
-                <h3 className="mb-2 font-display text-lg font-semibold">{step.title}</h3>
-                <p className="max-w-[360px] text-[15px] leading-relaxed text-muted-foreground">{step.text}</p>
+                <h3 className="mb-2 font-display text-lg font-semibold">{t(step.title)}</h3>
+                <p className="max-w-[360px] text-[15px] leading-relaxed text-muted-foreground">{t(step.text)}</p>
               </li>
             ))}
           </ol>
@@ -278,16 +253,16 @@ export default async function HomePage({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/assets/cac346852d56c22dda280cbbb86392d83ec74ab6dbea19d462325fc89f7458a9.jpg"
-          alt="A plumber repairing the pipes under a kitchen sink"
+          alt={t("home.plumberAlt")}
           width={1920}
           height={2560}
           loading="lazy"
           className="aspect-[4/3] w-full rounded-xl object-cover object-[center_60%] lg:aspect-[4/5]"
         />
         <div>
-          <h2 className="mb-2 font-display text-[28px] font-semibold sm:text-[32px]">Built on proof, not promises</h2>
+          <h2 className="mb-2 font-display text-[28px] font-semibold sm:text-[32px]">{t("home.proofTitle")}</h2>
           <p className="mb-8 max-w-[560px] text-base leading-relaxed text-muted-foreground">
-            Letting someone into your home takes trust. Here is what FixIt does to earn it.
+            {t("home.proofText")}
           </p>
           <div className="grid gap-x-8 gap-y-7 sm:grid-cols-2">
             {PROMISES.map(({ icon: Icon, title, text }) => (
@@ -295,8 +270,8 @@ export default async function HomePage({
                 <span className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   <Icon className="h-5 w-5" aria-hidden="true" />
                 </span>
-                <h3 className="mb-1.5 font-display text-base font-semibold">{title}</h3>
-                <p className="text-sm leading-relaxed text-muted-foreground">{text}</p>
+                <h3 className="mb-1.5 font-display text-base font-semibold">{t(title)}</h3>
+                <p className="text-sm leading-relaxed text-muted-foreground">{t(text)}</p>
               </div>
             ))}
           </div>
@@ -311,16 +286,18 @@ export default async function HomePage({
         <div className="mx-auto max-w-[1280px] px-4 sm:px-6">
           {!configured ? (
             <p className="rounded-lg border border-border bg-background p-6 text-sm text-muted-foreground">
-              Provider profiles are unavailable because data services are not connected yet.
+              {t("home.noBackend")}
             </p>
           ) : pros.length > 0 ? (
             <>
               <div className="mb-8 flex flex-wrap items-baseline justify-between gap-3">
                 <h2 className="font-display text-[28px] font-semibold sm:text-[32px]">
-                  {featured.length > 0 ? "More professionals" : "Professionals"} {chosenCity ? `in ${chosenCity}` : "near you"}
+                  {featured.length > 0
+                    ? chosenCity ? t("home.moreProsIn", { city: chosenCity }) : t("home.moreProsNear")
+                    : chosenCity ? t("home.prosIn", { city: chosenCity }) : t("home.prosNear")}
                 </h2>
                 <Link href={browseHref} className="text-sm font-bold text-primary hover:underline">
-                  See more professionals
+                  {t("home.seeMore")}
                 </Link>
               </div>
               {/* A fixed grid, so a lone last card keeps the size of the others
@@ -335,10 +312,10 @@ export default async function HomePage({
             <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-16">
               <div>
                 <h2 className="mb-2 font-display text-[28px] font-semibold sm:text-[32px]">
-                  {chosenCity ? `We're adding professionals in ${chosenCity}` : "We're adding local professionals"}
+                  {chosenCity ? t("home.addingIn", { city: chosenCity }) : t("home.adding")}
                 </h2>
                 <p className="max-w-[620px] text-base leading-relaxed text-muted-foreground">
-                  Post your job now and we will match you as soon as a pro who covers your area joins.
+                  {t("home.addingText")}
                 </p>
                 {cities.length > 1 ? (
                   <div className="mt-5 flex flex-wrap gap-2">
@@ -364,7 +341,7 @@ export default async function HomePage({
                 href={chosenCity ? "/request?city=" + encodeURIComponent(chosenCity) : "/request"}
                 className="inline-flex h-12 items-center justify-center gap-2 justify-self-start whitespace-nowrap rounded-md bg-primary px-7 font-display text-[15px] font-semibold text-primary-foreground hover:bg-primary/90"
               >
-                Post your job <ArrowRight className="h-[18px] w-[18px]" aria-hidden="true" />
+                {t("home.postJob")} <ArrowRight className="h-[18px] w-[18px]" aria-hidden="true" />
               </Link>
             </div>
           )}
@@ -377,16 +354,16 @@ export default async function HomePage({
         <div className="mx-auto grid max-w-[1280px] items-center gap-10 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-16">
           <div>
             <h2 className="mb-3 font-display text-[28px] font-semibold text-white sm:text-[32px]">
-              Are you a local service professional?
+              {t("home.proTitle")}
             </h2>
             <p className="mb-6 max-w-[620px] text-base leading-relaxed text-[#C7D4E5]">
-              Get local jobs you choose to quote, and manage leads, visits and reviews in one dashboard.
+              {t("home.proText")}
             </p>
             <ul className="grid gap-3">
               {PRO_BENEFITS.map((benefit) => (
                 <li key={benefit} className="flex items-start gap-2.5 text-[15px] font-semibold text-white">
                   <Check className="mt-0.5 h-[18px] w-[18px] flex-none text-[#F59A3D]" aria-hidden="true" />
-                  {benefit}
+                  {t(benefit)}
                 </li>
               ))}
             </ul>
@@ -396,13 +373,13 @@ export default async function HomePage({
               href="/for-businesses"
               className="inline-flex h-[52px] items-center justify-center gap-2 whitespace-nowrap rounded-md bg-accent px-8 font-display text-base font-semibold text-accent-foreground hover:bg-accent/90"
             >
-              List your business <ArrowRight className="h-[18px] w-[18px]" aria-hidden="true" />
+              {t("home.listBusiness")} <ArrowRight className="h-[18px] w-[18px]" aria-hidden="true" />
             </Link>
             <Link
               href="/pro/dashboard"
               className="inline-flex h-[52px] items-center justify-center whitespace-nowrap rounded-md border border-white/30 px-8 font-display text-base font-semibold text-white hover:bg-white/10"
             >
-              Pro sign in
+              {t("home.proSignIn")}
             </Link>
           </div>
         </div>

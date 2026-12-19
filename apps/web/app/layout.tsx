@@ -5,6 +5,7 @@ import "./spk-theme.css";
 import { AppShell } from "@/components/app/app-shell";
 import { AppProviders } from "./providers";
 import designTheme from "./spk-design-theme.mjs";
+import { getLocale } from "@/lib/i18n/server";
 
 const poppins = Poppins({
   subsets: ["latin"],
@@ -32,13 +33,15 @@ export const metadata: Metadata = {
   alternates: { canonical: "./" },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  // The visitor's chosen language, remembered in a cookie.
+  const locale = await getLocale();
   return (
-    <html lang="en" suppressHydrationWarning className={`${poppins.variable} ${nunito.variable}`}>
+    <html lang={locale} suppressHydrationWarning className={`${poppins.variable} ${nunito.variable}`}>
       <body>
-        <AppProviders designTheme={designTheme}>
+        <AppProviders designTheme={designTheme} locale={locale}>
           <AppShell>{children}</AppShell>
         </AppProviders>
       </body>

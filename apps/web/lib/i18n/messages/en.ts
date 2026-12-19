@@ -1,0 +1,137 @@
+/**
+ * Every word the visitor reads that has been moved out of the pages so it can be
+ * translated. English is the original: each other language (es.ts) must give the
+ * same keys, and anything it leaves out is shown in English.
+ *
+ * Use {name} for a value the page fills in.
+ */
+export const en = {
+  // Language menu
+  "lang.label": "Language",
+
+  // Header
+  "nav.home": "Home",
+  "nav.howItWorks": "How It Works",
+  "nav.services": "Services",
+  "nav.landlords": "Landlords",
+  "nav.logIn": "Log in",
+  "nav.signUp": "Sign up",
+  "nav.signOut": "Sign out",
+  "nav.dashboard": "Dashboard",
+  "nav.myAccount": "My account",
+  "nav.joinAsProShort": "For Pros",
+  "nav.joinAsPro": "Join as a Pro",
+  "nav.chooseCity": "Choose your city",
+  "nav.newMessages": "{n} new messages",
+  "nav.newMessage": "{n} new message",
+  "nav.newCount": "{n} new",
+
+  // The pro door menu
+  "biz.joinTitle": "Join as a pro",
+  "biz.joinText": "New to FixIt? Create a business account — first 100 pros get 2 months free, then 20% off the first paid month.",
+  "biz.signinTitle": "Pro sign in",
+  "biz.signinText": "Already listed? Open your dashboard for leads, quotes and jobs.",
+  "biz.landlordTitle": "Landlords & property managers",
+  "biz.landlordText": "Keep your properties and repairs in one place. Free.",
+
+  // Testing banner
+  "testing.badge": "Testing phase",
+  "testing.text": "FixIt is still being tested, so some things may change or not work yet.",
+  "testing.report": "Report a problem",
+
+  // Services (names by their web address)
+  "svc.plumbing": "Plumbing",
+  "svc.electrical": "Electrical",
+  "svc.hvac": "HVAC",
+  "svc.garage-doors": "Garage Doors",
+  "svc.roofing": "Roofing",
+  "svc.appliance-repair": "Appliance Repair",
+  "svc.handyman": "Handyman",
+  "svc.cleaning": "Cleaning",
+  "svc.pest-control": "Pest Control",
+  "svc.landscaping": "Landscaping",
+
+  // Footer
+  "footer.tagline": "The marketplace for local home services, built on checks you can see.",
+  "footer.services": "Services",
+  "footer.company": "Company",
+  "footer.commonQuestions": "Common questions",
+  "footer.joinAsPro": "Join as a pro",
+  "footer.landlords": "Landlords & property managers",
+  "footer.myAccount": "My Account",
+  "footer.proSignIn": "Pro sign in",
+  "footer.getInTouch": "Get in touch",
+  "footer.privacy": "Privacy Policy",
+  "footer.terms": "Terms of Use",
+  "footer.proAgreement": "Professional Agreement",
+  "footer.cookies": "Cookie Policy",
+  "footer.copyright": "© 2026 FixIt Local Services",
+
+  // Home page
+  "home.servicesIn": "Home services in {city}",
+  "home.heroTitle": "Find a local pro you can trust with your home",
+  "home.heroText": "Describe your job once, compare itemized quotes from local professionals, and choose the right one.",
+  "home.point1": "Free to request",
+  "home.point2": "No obligation",
+  "home.point3": "No cold calls",
+  "home.point4": "4 prices at most",
+  "home.getQuotesTitle": "Get free quotes",
+  "home.getQuotesText": "Tell us about your job. It only takes a minute.",
+  "home.fixTitle": "What can we help you fix?",
+  "home.fixText": "Choose a service to get started.",
+  "home.availableNow": "{n} available now",
+  "home.localPro": "{n} local pro",
+  "home.localPros": "{n} local pros",
+  "home.featuredTitle": "Featured professionals",
+  "home.featuredTitleIn": "Featured professionals in {city}",
+  "home.featuredNote": "Featured spots are paid placements.",
+  "home.howTitle": "How FixIt works",
+  "home.howText": "Three steps, with no phone calls to chase.",
+  "home.step1Title": "Describe the job",
+  "home.step1Text": "Tell us what's wrong and where you are. Add photos or a short video so pros can see the problem.",
+  "home.step2Title": "Compare itemized quotes",
+  "home.step2Text": "Matching local pros send their price, with labor, materials, timing and warranty laid out side by side.",
+  "home.step3Title": "Choose your pro",
+  "home.step3Text": "Accept the quote you want. The others close, and only your chosen pro receives your contact details.",
+  "home.proofTitle": "Built on proof, not promises",
+  "home.proofText": "Letting someone into your home takes trust. Here is what FixIt does to earn it.",
+  "home.promise1Title": "“Verified” means checked",
+  "home.promise1Text": "A pro earns the badge only after a person confirms their license with the state register and reviews their insurance certificate.",
+  "home.promise2Title": "Prices you can compare",
+  "home.promise2Text": "Every quote is broken down the same way, so differences and gaps are easy to spot before you decide.",
+  "home.promise3Title": "Reviews from finished jobs",
+  "home.promise3Text": "Only a customer whose job with that pro is complete can review them, so ratings come from real work.",
+  "home.promise4Title": "Your details stay private",
+  "home.promise4Text": "Your phone number and address go only to the pro you choose. No cold calls from everyone else.",
+  "home.plumberAlt": "A plumber repairing the pipes under a kitchen sink",
+  "home.noBackend": "Provider profiles are unavailable because data services are not connected yet.",
+  "home.moreProsIn": "More professionals in {city}",
+  "home.moreProsNear": "More professionals near you",
+  "home.prosIn": "Professionals in {city}",
+  "home.prosNear": "Professionals near you",
+  "home.seeMore": "See more professionals",
+  "home.addingIn": "We're adding professionals in {city}",
+  "home.adding": "We're adding local professionals",
+  "home.addingText": "Post your job now and we will match you as soon as a pro who covers your area joins.",
+  "home.postJob": "Post your job",
+  "home.proTitle": "Are you a local service professional?",
+  "home.proText": "Get local jobs you choose to quote, and manage leads, visits and reviews in one dashboard.",
+  "home.proBenefit1": "First 100 pros: 2 months free, then 20% off your first paid month",
+  "home.proBenefit2": "A flat monthly fee, never charged per lead",
+  "home.proBenefit3": "See the job, location and budget before you quote",
+  "home.listBusiness": "List your business",
+  "home.proSignIn": "Pro sign in",
+
+  // The home page search
+  "search.whatLabel": "What do you need help with?",
+  "search.whatPlaceholder": "Leaky faucet, stuck garage door…",
+  "search.whereLabel": "Where is the job?",
+  "search.cityPlaceholder": "Your city",
+  "search.serving": "Now serving {cities}. More cities coming soon.",
+  "search.and": " and ",
+  "search.submit": "Get Free Quotes",
+  "search.dialog": "Request a free quote",
+  "search.back": "← Back to the page",
+} as const;
+
+export type MessageKey = keyof typeof en;

@@ -15,6 +15,8 @@ import { useAuth } from "@/lib/auth-context";
 import { useIsPro } from "@/lib/landing";
 import { ComingSoonCities, useCities } from "@/components/fixit/city-select";
 import { rememberCity, readRememberedCity, resolveCity } from "@/lib/city-choice";
+import { LanguageSwitcher, useT } from "@/lib/i18n/client";
+import type { MessageKey } from "@/lib/i18n/messages/en";
 
 /**
  * The "where are you shopping?" control.
@@ -29,6 +31,7 @@ import { rememberCity, readRememberedCity, resolveCity } from "@/lib/city-choice
 function CityPicker({ city }: { city?: string | null }) {
   const router = useRouter();
   const pathname = usePathname();
+  const { t } = useT();
   const { cities } = useCities();
   const active = cities.filter((entry) => entry.is_active).map((entry) => entry.label);
   const activeKey = active.join("|");
@@ -74,7 +77,7 @@ function CityPicker({ city }: { city?: string | null }) {
       <MapPin className="pointer-events-none absolute left-3 h-4 w-4 text-accent" aria-hidden="true" />
       <ChevronDown className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
       <select
-        aria-label="Choose your city"
+        aria-label={t("nav.chooseCity")}
         value={selected}
         onChange={(event) => {
           if (event.target.value) choose(event.target.value);
@@ -102,6 +105,7 @@ function CityPicker({ city }: { city?: string | null }) {
  * dashboard you already have.
  */
 function BusinessMenu({ onChoose }: { onChoose: (mode: Exclude<ProWindowMode, null>) => void }) {
+  const { t } = useT();
   const [open, setOpen] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
 
@@ -129,8 +133,8 @@ function BusinessMenu({ onChoose }: { onChoose: (mode: Exclude<ProWindowMode, nu
         onClick={() => setOpen((value) => !value)}
         className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-primary px-3.5 py-2.5 text-sm font-bold text-primary-foreground hover:bg-primary/90 sm:px-5"
       >
-        <span className="sm:hidden">For Pros</span>
-        <span className="hidden sm:inline">Join as a Pro</span>
+        <span className="sm:hidden">{t("nav.joinAsProShort")}</span>
+        <span className="hidden sm:inline">{t("nav.joinAsPro")}</span>
         <ChevronDown className={`h-4 w-4 transition ${open ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
       {open ? (
@@ -147,9 +151,9 @@ function BusinessMenu({ onChoose }: { onChoose: (mode: Exclude<ProWindowMode, nu
               <Wrench className="h-4 w-4" aria-hidden="true" />
             </span>
             <span>
-              <strong className="block text-[14px] text-secondary">Join as a pro</strong>
+              <strong className="block text-[14px] text-secondary">{t("biz.joinTitle")}</strong>
               <span className="block text-[12.5px] leading-snug text-muted-foreground">
-                New to FixIt? Create a business account — first 100 pros get 2 months free, then 20% off the first paid month.
+                {t("biz.joinText")}
               </span>
             </span>
           </button>
@@ -165,17 +169,17 @@ function BusinessMenu({ onChoose }: { onChoose: (mode: Exclude<ProWindowMode, nu
               <LogIn className="h-4 w-4" aria-hidden="true" />
             </span>
             <span>
-              <strong className="block text-[14px] text-secondary">Pro sign in</strong>
+              <strong className="block text-[14px] text-secondary">{t("biz.signinTitle")}</strong>
               <span className="block text-[12.5px] leading-snug text-muted-foreground">
-                Already listed? Open your dashboard for leads, quotes and jobs.
+                {t("biz.signinText")}
               </span>
             </span>
           </button>
           {PROPERTY_LINKS_PUBLIC ? (
             <Link href="/manage" onClick={() => setOpen(false)} className="mt-1 block border-t border-border px-3 py-2.5 hover:bg-muted">
-              <strong className="block text-[14px] text-secondary">Landlords &amp; property managers</strong>
+              <strong className="block text-[14px] text-secondary">{t("biz.landlordTitle")}</strong>
               <span className="block text-[12.5px] leading-snug text-muted-foreground">
-                Keep your properties and repairs in one place. Free.
+                {t("biz.landlordText")}
               </span>
             </Link>
           ) : null}
@@ -219,6 +223,7 @@ function SectionLink({ id, className, children }: { id: string; className?: stri
  * SITE_IN_TESTING in lib/site-contact.ts.
  */
 function TestingBanner() {
+  const { t } = useT();
   if (!SITE_IN_TESTING) return null;
   return (
     <div
@@ -227,14 +232,14 @@ function TestingBanner() {
       className="border-b border-[#EBD38F] bg-[#FFF3D6] px-4 py-1.5 text-center text-[12.5px] leading-snug text-[#6B4300]"
     >
       <strong className="mr-1.5 rounded bg-[#6B4300] px-1.5 py-0.5 text-[10.5px] font-bold uppercase tracking-wide text-[#FFF3D6]">
-        Testing phase
+        {t("testing.badge")}
       </strong>
-      FixIt is still being tested, so some things may change or not work yet.{" "}
+      {t("testing.text")}{" "}
       <a
         href={`mailto:${SITE_EMAIL}?subject=${encodeURIComponent("FixIt testing feedback")}`}
         className="font-bold underline underline-offset-2 hover:text-black"
       >
-        Report a problem
+        {t("testing.report")}
       </a>
     </div>
   );
@@ -244,6 +249,7 @@ export function SiteHeader({ city }: { city?: string | null } = {}) {
   // Signed-out visitors keep the plain Log in / Join as a Pro links, so the
   // page renders the same before the session is known.
   const { status, signOut } = useAuth();
+  const { t } = useT();
   // Joining or signing in opens over the page instead of leaving it.
   const [proWindow, setProWindow] = useState<ProWindowMode>(null);
   const signedIn = status === "authenticated";
@@ -261,24 +267,25 @@ export function SiteHeader({ city }: { city?: string | null } = {}) {
         <FixItLogo />
         <nav className="hidden items-center gap-7 whitespace-nowrap text-sm font-semibold text-foreground/80 md:flex">
           <Link href="/" className={pathname === "/" ? "text-primary" : "hover:text-primary"}>
-            Home
+            {t("nav.home")}
           </Link>
           <SectionLink id="how-it-works" className="hover:text-primary">
-            How It Works
+            {t("nav.howItWorks")}
           </SectionLink>
           <SectionLink id="services" className="hover:text-primary">
-            Services
+            {t("nav.services")}
           </SectionLink>
           {/* Narrower screens have no room; the Join menu and the footer carry the link there. */}
           {PROPERTY_LINKS_PUBLIC ? (
             <Link href="/manage" className="hidden hover:text-primary min-[1100px]:inline">
-              Landlords
+              {t("nav.landlords")}
             </Link>
           ) : null}
         </nav>
         {/* Angi's arrangement: location, sign-in, join. */}
         <div className="ml-auto flex items-center gap-2.5 sm:gap-4">
           <CityPicker city={city} />
+          <LanguageSwitcher className="hidden md:inline-flex" />
           {signedIn ? (
             <>
               {isPro ? (
@@ -287,11 +294,11 @@ export function SiteHeader({ city }: { city?: string | null } = {}) {
                   className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-bold text-foreground/80 hover:text-primary"
                 >
                   <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
-                  Dashboard
+                  {t("nav.dashboard")}
                   {unread.total > 0 ? (
                     <span
                       className="ml-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-[#FF8A00] px-1.5 text-[11px] font-bold text-white"
-                      aria-label={`${unread.total} new ${unread.total === 1 ? "message" : "messages"}`}
+                      aria-label={t(unread.total === 1 ? "nav.newMessage" : "nav.newMessages", { n: unread.total })}
                     >
                       {unread.total}
                     </span>
@@ -303,11 +310,11 @@ export function SiteHeader({ city }: { city?: string | null } = {}) {
                   className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-bold text-foreground/80 hover:text-primary"
                 >
                   <UserRound className="h-4 w-4" aria-hidden="true" />
-                  My account
+                  {t("nav.myAccount")}
                   {waiting.count + unread.total > 0 ? (
                     <span
                       className="ml-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-[#FF8A00] px-1.5 text-[11px] font-bold text-white"
-                      aria-label={`${waiting.count + unread.total} new`}
+                      aria-label={t("nav.newCount", { n: waiting.count + unread.total })}
                     >
                       {waiting.count + unread.total}
                     </span>
@@ -322,13 +329,13 @@ export function SiteHeader({ city }: { city?: string | null } = {}) {
                 onClick={() => void signOut()}
                 className="whitespace-nowrap rounded-full border border-border px-3 py-2.5 text-sm font-bold text-foreground/80 hover:border-primary hover:text-primary sm:px-5"
               >
-                Sign out
+                {t("nav.signOut")}
               </button>
             </>
           ) : (
             <>
               <Link href="/login" className="whitespace-nowrap text-sm font-bold text-foreground/80 hover:text-primary">
-                Log in
+                {t("nav.logIn")}
               </Link>
               {/* Phones have no room for both; the log-in page links to sign-up. */}
               <span aria-hidden="true" className="hidden text-border sm:inline">
@@ -338,7 +345,7 @@ export function SiteHeader({ city }: { city?: string | null } = {}) {
                 href="/register"
                 className="hidden whitespace-nowrap text-sm font-bold text-foreground/80 hover:text-primary sm:inline"
               >
-                Sign up
+                {t("nav.signUp")}
               </Link>
               {/* The pro door sits in the header itself, as on Angi: join, or
                   the dashboard if the business already exists. */}
@@ -355,52 +362,54 @@ export function SiteHeader({ city }: { city?: string | null } = {}) {
 }
 
 export function SiteFooter() {
+  const { t } = useT();
   return (
     <footer className="bg-foreground py-12 text-[#9FB0C4]">
       <div className="mx-auto grid max-w-[1280px] grid-cols-2 gap-x-8 gap-y-10 px-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)]">
         <div className="col-span-2 lg:col-span-1">
           <FixItLogo dark />
           <p className="mt-3 max-w-[280px] text-sm leading-relaxed">
-            The marketplace for local home services, built on checks you can see.
+            {t("footer.tagline")}
           </p>
+          <LanguageSwitcher dark className="mt-4" />
         </div>
         <div>
-          <strong className="mb-3 block text-sm text-white">Services</strong>
-          {["Plumbing", "Electrical", "HVAC", "Roofing", "Cleaning"].map((s) => (
+          <strong className="mb-3 block text-sm text-white">{t("footer.services")}</strong>
+          {["plumbing", "electrical", "hvac", "roofing", "cleaning"].map((slug) => (
             <Link
-              key={s}
-              href={`/services/${s.toLowerCase().replace(/\s+/g, "-")}`}
+              key={slug}
+              href={`/services/${slug}`}
               className="mb-2 block text-sm hover:text-white"
             >
-              {s}
+              {t(`svc.${slug}` as MessageKey)}
             </Link>
           ))}
         </div>
         <div>
-          <strong className="mb-3 block text-sm text-white">Company</strong>
+          <strong className="mb-3 block text-sm text-white">{t("footer.company")}</strong>
           <SectionLink id="how-it-works" className="mb-2 block text-sm hover:text-white">
-            How It Works
+            {t("nav.howItWorks")}
           </SectionLink>
           <Link href="/help" className="mb-2 block text-sm hover:text-white">
-            Common questions
+            {t("footer.commonQuestions")}
           </Link>
           <Link href="/for-businesses" className="mb-2 block text-sm hover:text-white">
-            Join as a pro
+            {t("footer.joinAsPro")}
           </Link>
           {PROPERTY_LINKS_PUBLIC ? (
             <Link href="/manage" className="mb-2 block text-sm hover:text-white">
-              Landlords &amp; property managers
+              {t("footer.landlords")}
             </Link>
           ) : null}
           <Link href="/account" className="mb-2 block text-sm hover:text-white">
-            My Account
+            {t("footer.myAccount")}
           </Link>
           <Link href="/pro/dashboard" className="mb-2 block text-sm hover:text-white">
-            Pro sign in
+            {t("footer.proSignIn")}
           </Link>
         </div>
         <div className="col-span-2 lg:col-span-1">
-          <strong className="mb-3 block text-sm text-white">Get in touch</strong>
+          <strong className="mb-3 block text-sm text-white">{t("footer.getInTouch")}</strong>
           <a href={`mailto:${SITE_EMAIL}`} className="mb-2 block text-sm hover:text-white">
             {SITE_EMAIL}
           </a>
@@ -411,16 +420,16 @@ export function SiteFooter() {
       </div>
       <div className="mx-auto mt-10 flex max-w-[1280px] flex-wrap items-center gap-x-6 gap-y-2 border-t border-white/10 px-6 pt-6 text-[13px]">
         {[
-          ["/policies/privacy", "Privacy Policy"],
-          ["/policies/terms", "Terms of Use"],
-          ["/policies/pro-agreement", "Professional Agreement"],
-          ["/policies/cookies", "Cookie Policy"],
-        ].map(([href, label]) => (
+          ["/policies/privacy", "footer.privacy"],
+          ["/policies/terms", "footer.terms"],
+          ["/policies/pro-agreement", "footer.proAgreement"],
+          ["/policies/cookies", "footer.cookies"],
+        ].map(([href, key]) => (
           <Link key={href} href={href} className="hover:text-white">
-            {label}
+            {t(key as MessageKey)}
           </Link>
         ))}
-        <span className="lg:ml-auto">© 2026 FixIt Local Services</span>
+        <span className="lg:ml-auto">{t("footer.copyright")}</span>
       </div>
     </footer>
   );

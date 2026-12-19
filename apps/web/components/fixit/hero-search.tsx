@@ -6,6 +6,7 @@ import { clickedScrollbar, useBodyScrollLock } from "@/components/fixit/use-scro
 import { ArrowRight, ChevronDown, MapPin, Search } from "lucide-react";
 import { QuoteRequestForm } from "@/components/fixit/request-quote";
 import { guessService } from "@/lib/job-keywords";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * The home page's search, which opens the full request form in place.
@@ -22,6 +23,7 @@ export function HeroSearch({
   cities: Array<{ label: string }>;
   chosenCity: string | null;
 }) {
+  const { t } = useT();
   const [open, setOpen] = useState(false);
   const [job, setJob] = useState("");
   const [city, setCity] = useState(chosenCity ?? cities[0]?.label ?? "");
@@ -93,7 +95,7 @@ export function HeroSearch({
       >
         <div>
           <label htmlFor="hero-job" className="mb-1.5 block text-[13px] font-bold text-foreground/80">
-            What do you need help with?
+            {t("search.whatLabel")}
           </label>
           <div className="relative">
             <Search className="absolute left-3.5 top-[13px] h-[18px] w-[18px] text-muted-foreground" aria-hidden="true" />
@@ -104,14 +106,14 @@ export function HeroSearch({
               type="text"
               value={job}
               onChange={(event) => setJob(event.target.value)}
-              placeholder="Leaky faucet, stuck garage door…"
+              placeholder={t("search.whatPlaceholder")}
               className="h-11 w-full rounded-md border border-border bg-input px-3.5 pl-10 text-[15px] outline-none ring-ring focus:ring-2"
             />
           </div>
         </div>
         <div>
           <label htmlFor="hero-loc" className="mb-1.5 block text-[13px] font-bold text-foreground/80">
-            Where is the job?
+            {t("search.whereLabel")}
           </label>
           <div className="relative">
             <MapPin className="pointer-events-none absolute left-3.5 top-[13px] h-[18px] w-[18px] text-accent" aria-hidden="true" />
@@ -140,14 +142,14 @@ export function HeroSearch({
                 type="text"
                 value={city}
                 onChange={(event) => setCity(event.target.value)}
-                placeholder="Your city"
+                placeholder={t("search.cityPlaceholder")}
                 className="h-11 w-full rounded-md border border-border bg-input px-3.5 pl-10 text-[15px] outline-none ring-ring focus:ring-2"
               />
             )}
           </div>
           {cities.length > 0 ? (
             <p className="mt-1.5 text-[12px] text-muted-foreground">
-              Now serving {cities.map((entry) => entry.label.replace(/, OH$/u, "")).join(" and ")}. More cities coming soon.
+              {t("search.serving", { cities: cities.map((entry) => entry.label.replace(/, OH$/u, "")).join(t("search.and")) })}
             </p>
           ) : null}
         </div>
@@ -155,7 +157,7 @@ export function HeroSearch({
           type="submit"
           className="flex h-[46px] w-full items-center justify-center gap-2.5 rounded-md bg-accent font-display text-base font-semibold text-accent-foreground hover:bg-accent/90"
         >
-          Get Free Quotes <ArrowRight className="h-[18px] w-[18px]" aria-hidden="true" />
+          {t("search.submit")} <ArrowRight className="h-[18px] w-[18px]" aria-hidden="true" />
         </button>
       </form>
 
@@ -163,7 +165,7 @@ export function HeroSearch({
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Request a free quote"
+          aria-label={t("search.dialog")}
           ref={overlayRef}
           tabIndex={-1}
           className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto overscroll-contain bg-black/55 p-4 outline-none sm:p-8"
@@ -179,7 +181,7 @@ export function HeroSearch({
               onClick={close}
               className="mb-3 text-[13px] font-bold text-muted-foreground hover:text-primary"
             >
-              ← Back to the page
+              {t("search.back")}
             </button>
             <QuoteRequestForm
               key={open ? job + "|" + city + "|" + (service ?? "") : "closed"}
