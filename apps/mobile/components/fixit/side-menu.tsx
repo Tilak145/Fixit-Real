@@ -84,6 +84,7 @@ export function MenuButton() {
               <Row icon={PlusCircle} label="Request a quote" strong onPress={() => go(() => router.push('/request'))} />
               <Row icon={ClipboardList} label="My requests" onPress={() => go(() => router.push('/tabs/requests'))} />
               <Row icon={CircleUserRound} label="My account" onPress={() => go(() => router.push('/tabs/account'))} />
+              <Row icon={House} label="Tenant portal" onPress={() => go(() => router.push('/tenant'))} />
 
               <Heading>Services</Heading>
               {CORE_CATEGORIES.map(category => (
