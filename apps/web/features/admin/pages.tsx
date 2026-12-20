@@ -598,7 +598,7 @@ const SECTION_HINT: Record<string, string> = {
   dispatch: "Emergencies waiting for a crew, nearest first",
   service_waitlist: "Who is asking for a trade nobody serves yet",
   pro_lookup: "Type a business's nine-digit FixIt number to find it",
-  property_accounts: "Landlords and property managers, and which may send jobs",
+  property_accounts: "Landlords and property managers, and which may use property management",
   accounts: "Everyone with a FixIt account",
   work: "Everything waiting on you, most urgent first",
   team: "Who works in this dashboard, and as what",
