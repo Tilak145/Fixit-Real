@@ -23,8 +23,8 @@ interface Account {
 
 const STATUS = {
   pending: { label: "Waiting for you", className: "bg-[#FFF4E5] text-[#8A4B00]" },
-  approved: { label: "Can send jobs", className: "bg-[#E6F4EA] text-[#136C34]" },
-  rejected: { label: "Cannot send jobs", className: "bg-[#FDE7E7] text-[#B42318]" },
+  approved: { label: "Approved", className: "bg-[#E6F4EA] text-[#136C34]" },
+  rejected: { label: "Locked out", className: "bg-[#FDE7E7] text-[#B42318]" },
 };
 
 async function accounts(): Promise<Account[]> {
@@ -49,8 +49,9 @@ async function freeSections(): Promise<Array<{ feature: string; free: boolean }>
 
 /**
  * Landlords and property managers: how many there are, how busy, and the
- * owner's decision on which may send jobs to professionals. Companies wait for
- * that decision; landlords may send from the start and can be stopped here.
+ * owner's decision on which may use property management and send jobs to
+ * professionals. Companies wait for that decision; landlords may start at once
+ * and can be locked out here, which closes their whole dashboard.
  */
 export function AdminPropertyAccounts() {
   const queryClient = useQueryClient();
@@ -167,7 +168,7 @@ export function AdminPropertyAccounts() {
                 ) : null}
                 {row.status !== "rejected" ? (
                   <Button size="sm" variant="outline" disabled={decide.isPending} onClick={() => decide.mutate({ id: row.id, status: "rejected" })}>
-                    {row.status === "pending" ? "Decline" : "Stop sending jobs"}
+                    {row.status === "pending" ? "Decline" : "Lock out"}
                   </Button>
                 ) : null}
               </div>
@@ -176,7 +177,7 @@ export function AdminPropertyAccounts() {
         </ul>
       )}
       <p className="text-[12.5px] text-muted-foreground">
-        Stopping an account does not recall jobs it has already sent. The account owner is emailed when you decide. Making an account paid charges nothing: collect any payment yourself.
+        Locking out or declining an account stops the whole property dashboard: its owner sees a &quot;not approved&quot; page until you approve it again. It does not recall jobs it has already sent. The account owner is emailed when you decide. Making an account paid charges nothing: collect any payment yourself.
       </p>
     </div>
   );
