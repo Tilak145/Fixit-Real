@@ -4,7 +4,7 @@ import type { Edge } from 'react-native-safe-area-context';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { guessService } from '@/lib/job-keywords';
-import { ArrowRight, ChevronRight, ClipboardList, House, Search, ShieldCheck, ThumbsUp, Users, Zap } from 'lucide-react-native';
+import { ArrowRight, ChevronRight, ClipboardList, Search, ShieldCheck, ThumbsUp, Users, Zap } from 'lucide-react-native';
 import { Screen, Section } from '@/components/screen';
 import { FixItLogo } from '@/components/fixit/logo';
 import { FeaturedProCard, ProCard } from '@/components/fixit/pro-card';
@@ -90,22 +90,6 @@ export default function HomePage({ edges }: { edges?: Edge[] }) {
         </View>
       }>
       <UpcomingVisit />
-
-      {/* A tenant's way in: join a home with the landlord's code and report problems. */}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Tenant portal"
-        onPress={() => router.push('/tenant')}
-        className="border-border bg-card flex-row items-center gap-3.5 rounded-2xl border px-4 py-3 active:opacity-80">
-        <View className="bg-secondary size-10 items-center justify-center rounded-full">
-          <Icon as={House} className="text-primary size-5" />
-        </View>
-        <View className="flex-1">
-          <Text className="text-[15px] font-semibold">I&apos;m a tenant</Text>
-          <Text className="text-muted-foreground text-[12.5px]">Report a problem at your home</Text>
-        </View>
-        <Icon as={ChevronRight} className="text-muted-foreground size-5" />
-      </Pressable>
 
       {/* Hero */}
       <View className="bg-primary overflow-hidden rounded-[28px] p-6">
