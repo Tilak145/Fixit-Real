@@ -267,6 +267,8 @@ function Files({ organization, repair }: { organization: Organization; repair: R
     onSettled: reload,
   });
   const remove = useMutation({ mutationFn: removeAttachment, onSettled: reload });
+  // A cancelled repair is closed: the photos stay to look at, but cannot be changed.
+  const canChange = access.run && repair.status !== "cancelled";
 
   return (
     <Card title="Photos and files">
@@ -286,7 +288,7 @@ function Files({ organization, repair }: { organization: Organization; repair: R
               )}
               <span className="mt-1 block truncate">{file.file_name}</span>
             </a>
-            {access.run ? (
+            {canChange ? (
               <button type="button" disabled={remove.isPending} onClick={() => remove.mutate(file)} className="font-bold text-[#B42318] hover:underline">
                 Remove
               </button>
@@ -294,7 +296,7 @@ function Files({ organization, repair }: { organization: Organization; repair: R
           </li>
         ))}
       </ul>
-      <label className={access.run ? "mt-3 block text-[13px] font-bold" : "hidden"}>
+      <label className={canChange ? "mt-3 block text-[13px] font-bold" : "hidden"}>
         Add files
         <input
           type="file"

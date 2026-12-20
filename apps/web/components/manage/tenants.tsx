@@ -164,7 +164,17 @@ export function Tenants({ organization }: { organization: Organization }) {
                       Copy link
                     </button>
                   ) : null}
-                  <button type="button" disabled={cancel.isPending} className={quietButton} onClick={() => cancel.mutate(invitation.id)}>
+                  <button
+                    type="button"
+                    disabled={cancel.isPending}
+                    className={quietButton}
+                    onClick={() => {
+                      // The big code box above must not keep showing a code that no longer works.
+                      const plain = (text: string) => text.replace(/[^a-z0-9]/gi, "").toUpperCase();
+                      if (link && invitation.code && plain(link.code) === plain(invitation.code)) setLink(null);
+                      cancel.mutate(invitation.id);
+                    }}
+                  >
                     Cancel code
                   </button>
                 </span>
