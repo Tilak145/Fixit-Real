@@ -17,6 +17,7 @@ export function Repeats({ organizationId, properties, units }: { organizationId:
   const repeats = useQuery({ queryKey: ["manage", "repeats", organizationId], queryFn: () => listRepeats(organizationId) });
   const categories = useQuery({ queryKey: ["manage", "categories"], queryFn: listCategories, staleTime: 5 * 60_000 });
   const [open, setOpen] = useState(false);
+  const [asking, setAsking] = useState<string | null>(null);
   const [input, setInput] = useState<NewRepeat>(EMPTY);
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["manage"] });
   const add = useMutation({
@@ -51,7 +52,25 @@ export function Repeats({ organizationId, properties, units }: { organizationId:
                 {name(repeat.property_id, repeat.unit_id)} · {EVERY[repeat.every_months]} · next {plainDate(repeat.next_due)}
               </span>
             </span>
-            <button type="button" disabled={remove.isPending} className={quietButton} onClick={() => remove.mutate(repeat.id)}>Stop</button>
+            {asking === repeat.id ? (
+              <span className="flex flex-wrap items-center gap-2 text-[13px]">
+                Stop repeating this?
+                <button
+                  type="button"
+                  disabled={remove.isPending}
+                  className={quietButton + " !border-[#B42318] !text-[#B42318]"}
+                  onClick={() => {
+                    remove.mutate(repeat.id);
+                    setAsking(null);
+                  }}
+                >
+                  Yes, stop it
+                </button>
+                <button type="button" className={quietButton} onClick={() => setAsking(null)}>Keep it</button>
+              </span>
+            ) : (
+              <button type="button" disabled={remove.isPending} className={quietButton} onClick={() => setAsking(repeat.id)}>Stop</button>
+            )}
           </li>
         ))}
       </ul>
