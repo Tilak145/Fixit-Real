@@ -1,25 +1,20 @@
 import { View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 import { useCSSVariable } from 'uniwind';
 import { Text } from '@/components/ui/text';
 
 /** The FixIt mark: a house outline with a wrench, plus the wordmark. */
 export function FixItLogo({ dark = false }: { dark?: boolean }) {
-  const [primary, foreground, accent] = useCSSVariable([
-    '--color-primary',
-    '--color-foreground',
-    '--color-accent',
-  ]);
-  const roof = dark ? String(foreground ?? '#ffffff') : String(primary ?? '#1565C0');
+  const [foreground] = useCSSVariable(['--color-foreground']);
+  // The walls are white on a dark background and navy on a light one; the roof and wrench are always orange.
+  const walls = dark ? String(foreground ?? '#FFFFFF') : '#10294A';
   return (
     <View className="flex-row items-center gap-2">
-      <Svg width={32} height={28} viewBox="0 0 40 34" aria-hidden>
-        <Path d="M20 1 2 16h6v17h24V16h6z" fill={roof} />
-        <Circle cx="20" cy="17" r="10" fill={dark ? '#0D2C54' : '#FFFFFF'} />
-        <Path
-          d="M25.5 11.5a7 7 0 1 0 3 7.5l-4-1a3 3 0 1 1-2-3.5z"
-          fill={String(accent ?? '#F57C00')}
-        />
+      <Svg width={34} height={30} viewBox="0 0 100 90" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <Path d="M3 43.9 50 3.5 96.8 43.9" stroke="#FF8120" strokeWidth={7} />
+        <Path d="M16.3 36V86.2H84.4V36" stroke={walls} strokeWidth={8.2} />
+        <Path d="M65.2 49A8.2 8.2 0 1 1 57 40.8" stroke="#FF8120" strokeWidth={7.4} />
+        <Path d="M51.3 54.9 34.2 72.8" stroke="#FF8120" strokeWidth={7.4} />
       </Svg>
       <View className="gap-0">
         <View className="flex-row items-baseline">
