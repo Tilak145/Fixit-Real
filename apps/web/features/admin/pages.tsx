@@ -21,6 +21,7 @@ import {
   Siren,
   Star,
   UserSearch, UserCog,
+  UserPlus,
   UsersRound,
   Wrench,
   CreditCard,
@@ -72,6 +73,7 @@ import { AdminDispatch } from "./dispatch";
 import { AdminServiceDemand } from "./service-demand";
 import { AdminPropertyAccounts } from "./property-accounts";
 import { AdminProLookup } from "./pro-lookup";
+import { AdminSignups } from "./signups";
 import { AdminCities } from "./cities";
 import { AdminSignIn } from "./admin-signin";
 import { StatusPill, humanize, staffNo } from "./ui";
@@ -600,6 +602,7 @@ const SECTION_HINT: Record<string, string> = {
   pro_lookup: "Type a business's nine-digit FixIt number to find it",
   property_accounts: "Landlords and property managers, and which may send jobs",
   accounts: "Everyone with a FixIt account",
+  signups: "Everyone who has joined, newest first, with their phone number",
   work: "Everything waiting on you, most urgent first",
   team: "Who works in this dashboard, and as what",
   activity: "A record of every change made here",
@@ -609,7 +612,7 @@ const SECTION_HINT: Record<string, string> = {
 // tables happen to be named.
 const NAV_GROUPS: { title: string; keys: string[] }[] = [
   { title: "Work", keys: ["work"] },
-  { title: "Marketplace", keys: ["dispatch", "providers", "property_accounts", "pro_lookup", "customer_lookup", "change_details", "quote_requests", "lead_integrity", "appointments", "reviews", "messages"] },
+  { title: "Marketplace", keys: ["signups", "dispatch", "providers", "property_accounts", "pro_lookup", "customer_lookup", "change_details", "quote_requests", "lead_integrity", "appointments", "reviews", "messages"] },
   { title: "Revenue", keys: ["subscriptions", "trial_reminders", "invites"] },
   { title: "Settings", keys: ["service_waitlist", "service_categories", "service_cities", "accounts", "team", "activity"] },
 ];
@@ -690,7 +693,7 @@ export function AdminPage() {
   // A section the role may not see must not stay open when access changes.
   useEffect(() => {
     // A section the role may not see must not stay open when the role changes.
-    if (["team", "subscriptions", "trial_reminders", "invites", "customer_lookup", "accounts", "service_waitlist", "property_accounts"].includes(section) && role.data && !isOwner) {
+    if (["team", "subscriptions", "trial_reminders", "invites", "customer_lookup", "accounts", "service_waitlist", "property_accounts", "signups"].includes(section) && role.data && !isOwner) {
       setSection("overview");
     }
   }, [isOwner, role.data, section]);
@@ -746,12 +749,13 @@ export function AdminPage() {
 
   // Staff run the marketplace. The owner alone sees the screens that decide
   // who works here, reach every account, or change the site's settings.
-  const OWNER_ONLY = new Set(["subscriptions", "trial_reminders", "invites", "customer_lookup", "accounts", "team", "service_cities", "service_categories", "service_waitlist", "property_accounts"]);
+  const OWNER_ONLY = new Set(["subscriptions", "trial_reminders", "invites", "customer_lookup", "accounts", "team", "service_cities", "service_categories", "service_waitlist", "property_accounts", "signups"]);
   // Until the saved list arrives every screen stays as it was, so the menu
   // never blinks or hides pages from someone whose access is still loading.
   const available = new Set([
     "overview",
     "work",
+    "signups",
     "subscriptions",
     "lead_integrity",
     "customer_lookup",
@@ -773,13 +777,14 @@ export function AdminPage() {
     if (!isOwner && granted && key !== "work" && !granted.has(key)) available.delete(key);
   }
   const navigation = Object.fromEntries(
-    ["overview", "work", "dispatch", "service_waitlist", "pro_lookup", "property_accounts", "subscriptions", "trial_reminders", "invites", "lead_integrity", "customer_lookup", "change_details", ...adminResources.map((resource) => resource.table), "accounts", "team", "activity"]
+    ["overview", "work", "signups", "dispatch", "service_waitlist", "pro_lookup", "property_accounts", "subscriptions", "trial_reminders", "invites", "lead_integrity", "customer_lookup", "change_details", ...adminResources.map((resource) => resource.table), "accounts", "team", "activity"]
       .filter((key) => available.has(key))
       .map((key) => {
         const resource = adminResources.find((item) => item.table === key);
         const label =
           key === "overview" ? "Overview"
             : key === "work" ? "Work queue"
+            : key === "signups" ? "Sign-ups"
             : key === "subscriptions" ? "Subscriptions"
             : key === "lead_integrity" ? "Lead integrity"
             : key === "customer_lookup" ? "Find customer"
@@ -797,6 +802,7 @@ export function AdminPage() {
         const icon =
           key === "overview" ? LayoutDashboard
             : key === "work" ? ClipboardCheck
+            : key === "signups" ? UserPlus
             : key === "subscriptions" ? CreditCard
             : key === "lead_integrity" ? Flag
             : key === "customer_lookup" ? UserSearch
@@ -952,6 +958,7 @@ export function AdminPage() {
 
         <main className="grid flex-1 content-start gap-6 p-5">
           {section === "overview" ? <AdminOverview onOpen={goTo} onGo={goTo} /> : null}
+          {section === "signups" && isOwner ? <AdminSignups /> : null}
           {section === "subscriptions" && isOwner ? <AdminSubscriptions /> : null}
           {section === "lead_integrity" ? <AdminLeadIntegrity /> : null}
           {section === "customer_lookup" && isOwner ? <AdminCustomerLookup /> : null}
