@@ -1,6 +1,8 @@
 // Extra words for the services people already find us for in Google. Plain facts
 // and safety advice only: no prices, and no promise that a pro is free today.
 
+import { MORE_SERVICE_CONTENT } from "./service-content-more.ts";
+
 export interface ServiceContent {
   /** The page heading, used before " in <city>". */
   heading: string;
@@ -11,7 +13,7 @@ export interface ServiceContent {
   tips: Array<{ question: string; answer: string }>;
 }
 
-export const SERVICE_CONTENT: Record<string, ServiceContent> = {
+const CORE_SERVICE_CONTENT: Record<string, ServiceContent> = {
   "garage-doors": {
     heading: "Garage Door Repair",
     title: "Garage Door Repair & Openers in Akron, Ohio — FixIt",
@@ -53,3 +55,6 @@ export const SERVICE_CONTENT: Record<string, ServiceContent> = {
     ],
   },
 };
+
+/** Every service with its own page text. The rest of the services are in their own file. */
+export const SERVICE_CONTENT: Record<string, ServiceContent> = { ...CORE_SERVICE_CONTENT, ...MORE_SERVICE_CONTENT };
