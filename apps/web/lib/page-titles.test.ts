@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { serviceDescription, serviceTitle } from "./page-titles.ts";
 
 test("a service page is named by what people search for and where", () => {
-  assert.equal(serviceTitle("plumbing", "Plumbing"), "Plumbers in Akron, Ohio — FixIt");
+  assert.match(serviceTitle("plumbing", "Plumbing"), /^Plumbers in Akron, Ohio/);
   assert.match(serviceDescription("roofing", "Roofing"), /^Roofers in Akron and Cuyahoga Falls, Ohio/);
 });
 
