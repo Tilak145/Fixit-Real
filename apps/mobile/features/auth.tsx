@@ -5,6 +5,7 @@ import { Mail, Sparkles } from 'lucide-react-native';
 import { getSupabase, requireSupabase, authRedirect } from '@/lib/supabase';
 import { authReducer, initialAuthState, type AuthMode } from '@/lib/auth-state';
 import { config } from '@/lib/config';
+import { missingSignupField } from '@/lib/customer-signup';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
@@ -82,9 +83,15 @@ export function AccountGate({ children, initialMode = 'login' }: { children: Rea
   const auth = useAuth();
   const [state, dispatch] = useReducer(authReducer, { ...initialAuthState, mode: initialMode });
   const [email, setEmail] = useState(''), [password, setPassword] = useState(''), [code, setCode] = useState('');
+  // A new customer gives all of these; every one is required.
+  const [fullName, setFullName] = useState(''), [phone, setPhone] = useState(''), [address, setAddress] = useState(''), [city, setCity] = useState('');
   const mode = auth.recovery ? 'recovery' : state.mode;
   async function run(resend = false) {
     if (state.pending) return;
+    if (mode === 'register' && !resend) {
+      const problem = missingSignupField({ fullName, email, password, phone, address, city });
+      if (problem) { dispatch({ type: 'error', message: problem }); return; }
+    }
     dispatch({ type: 'pending' });
     try {
       const { auth } = requireSupabase();
@@ -94,7 +101,11 @@ export function AccountGate({ children, initialMode = 'login' }: { children: Rea
           : await auth.signInWithOtp({ email, options: { emailRedirectTo: authRedirect(), shouldCreateUser: false } });
         message = 'Email requested. Use the most recent code or link.';
       } else if (mode === 'register') {
-        const signup = await auth.signUp({ email, password, options: { emailRedirectTo: authRedirect() } }); result = signup;
+        const signup = await auth.signUp({
+          email: email.trim(), password,
+          // The sign-up trigger copies these into the customer's profile.
+          options: { emailRedirectTo: authRedirect(), data: { full_name: fullName.trim(), phone: phone.trim(), address: address.trim(), city: city.trim() } },
+        }); result = signup;
         // An existing account gets no email, so do not send the person to wait for one.
         if (!signup.error && !signup.data.session && signup.data.user && (signup.data.user.identities?.length ?? 0) === 0) {
           throw new Error('This email already has a FixIt account, so no new email was sent. Log in instead, or use Forgot password.');
@@ -156,6 +167,26 @@ export function AccountGate({ children, initialMode = 'login' }: { children: Rea
         </View>
 
         <FieldGroup>
+          {mode === 'register' ? (
+            <>
+              <Field>
+                <FieldLabel nativeID="full-name">Full name</FieldLabel>
+                <Input aria-labelledby="full-name" placeholder="Your full name" value={fullName} onChangeText={setFullName} autoComplete="name" editable={!state.pending} />
+              </Field>
+              <Field>
+                <FieldLabel nativeID="phone">Phone</FieldLabel>
+                <Input aria-labelledby="phone" placeholder="(330) 555-0100" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" editable={!state.pending} />
+              </Field>
+              <Field>
+                <FieldLabel nativeID="address">Service address</FieldLabel>
+                <Input aria-labelledby="address" placeholder="123 Main St" value={address} onChangeText={setAddress} autoComplete="street-address" editable={!state.pending} />
+              </Field>
+              <Field>
+                <FieldLabel nativeID="city">City</FieldLabel>
+                <Input aria-labelledby="city" placeholder="Akron, OH" value={city} onChangeText={setCity} autoComplete="postal-address-locality" editable={!state.pending} />
+              </Field>
+            </>
+          ) : null}
           {mode !== 'recovery' && mode !== 'code' ? (
             <Field>
               <FieldLabel nativeID="email">Email</FieldLabel>

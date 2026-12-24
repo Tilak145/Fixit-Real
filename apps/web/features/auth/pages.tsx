@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { LoadingState } from "@/components/app/states";
 import { emailCodeAdvice, useAuth } from "@/lib/auth-context";
 import { landingPath } from "@/lib/landing";
+import { missingSignupField } from "@/lib/customer-signup";
 import { AddressInput } from "@/components/fixit/address-input";
 
 function AuthFrame({
@@ -206,6 +207,10 @@ export function RegisterPage({ redirectTo = "/" }: { redirectTo?: string } = {})
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (pending) return;
+    // Every answer is required; the address box is not a plain field, so the
+    // browser alone cannot hold it to that.
+    const problem = missingSignupField({ fullName, email, password, phone, address, city });
+    if (problem) return toast.error(problem);
     setPending(true);
     const result = await auth.signUp(email.trim(), password, { fullName, phone, address, city }, forProperty || forTenant ? redirectTo : undefined);
     setPending(false);
@@ -243,6 +248,7 @@ export function RegisterPage({ redirectTo = "/" }: { redirectTo?: string } = {})
               if (!city) setCity(suggestion.cityLabel);
             }}
             placeholder="Start typing your address, e.g. 123 Main St"
+            required
             className="h-[42px] w-full rounded-md border border-input bg-input px-3 text-sm outline-none ring-ring focus:ring-2"
           />
         </div>

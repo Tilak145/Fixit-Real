@@ -23,6 +23,7 @@ export function AddressInput({
   placeholder,
   className,
   autoComplete = "street-address",
+  required = false,
 }: {
   value: string;
   /** Fires on every keystroke, so the parent keeps what the customer typed. */
@@ -34,6 +35,7 @@ export function AddressInput({
   placeholder?: string;
   className?: string;
   autoComplete?: string;
+  required?: boolean;
 }) {
   const [suggestions, setSuggestions] = useState<AddressSuggestion[]>([]);
   const [open, setOpen] = useState(false);
@@ -133,6 +135,7 @@ export function AddressInput({
         name={name}
         type="text"
         autoComplete={autoComplete}
+        required={required}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={onKeyDown}
