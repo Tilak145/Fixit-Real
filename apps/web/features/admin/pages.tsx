@@ -655,6 +655,18 @@ export function AdminPage() {
     },
   });
 
+  // The name the owner chose for this person on the Team page. It is only a
+  // label; when none is chosen the badge keeps its old wording.
+  const myTitle = useQuery({
+    queryKey: ["admin-my-title", auth.user?.id],
+    enabled: Boolean(role.data),
+    queryFn: async () => {
+      const { data } = await requireSupabase().from("app_roles").select("title").eq("user_id", auth.user!.id).maybeSingle();
+      const title = (data?.title as string | null | undefined)?.trim();
+      return title ? title : null;
+    },
+  });
+
   // What this person may open, read from the saved access list. The database
   // enforces the same answer, so this menu and the refusal always agree.
   const workspace = useQuery({
@@ -826,14 +838,14 @@ export function AdminPage() {
                 data-testid="founder-badge"
               >
                 <Star className="h-3 w-3" aria-hidden="true" />
-                {secondFounder ? "Co-founder of FixIt" : "Founder of FixIt"}
+                {myTitle.data ?? (secondFounder ? "Co-founder of FixIt" : "Founder of FixIt")}
               </p>
             ) : (
               <p
                 className="mt-1 inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white"
                 data-testid="assistant-badge"
               >
-                Assistant
+                {myTitle.data ?? "Assistant"}
               </p>
             )}
           </div>
@@ -903,11 +915,11 @@ export function AdminPage() {
             {isOwner ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-[#F5B942] px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-wide text-[#3A2A00]">
                 <Star className="h-3 w-3" aria-hidden="true" />
-                {secondFounder ? "Co-founder" : "Founder"}
+                {myTitle.data ?? (secondFounder ? "Co-founder" : "Founder")}
               </span>
             ) : (
               <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-wide text-foreground/70">
-                Assistant
+                {myTitle.data ?? "Assistant"}
               </span>
             )}
           </div>
