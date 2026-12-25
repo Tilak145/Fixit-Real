@@ -194,6 +194,9 @@ export function AdminTeam({ selfId }: { selfId: string | null }) {
   const people = useQuery({
     queryKey: ["admin-directory", applied],
     queryFn: () => directory(applied),
+    // Nobody is listed until the owner searches for an email: new sign-ups are
+    // customers and pros, not staff, so they are not offered here by default.
+    enabled: applied.length > 0,
   });
 
   // Adding someone changes both lists: the team grows and they vanish from the
@@ -306,7 +309,7 @@ export function AdminTeam({ selfId }: { selfId: string | null }) {
 
   const owners = (team.data ?? []).filter((member) => member.role === "admin").length;
   const memberIds = useMemo(() => new Set((team.data ?? []).map((member) => member.user_id)), [team.data]);
-  const candidates = (people.data ?? []).filter((person) => !memberIds.has(person.user_id));
+  const candidates = applied ? (people.data ?? []).filter((person) => !memberIds.has(person.user_id)) : [];
 
   return (
     <div className="space-y-6">
@@ -621,7 +624,11 @@ export function AdminTeam({ selfId }: { selfId: string | null }) {
             <Button type="submit" variant="outline" className="h-10">Search accounts</Button>
           </form>
 
-          {people.isPending ? (
+          {!applied ? (
+            <p className="text-sm text-muted-foreground">
+              Type the email of the person you want on your team and press Search. New sign-ups are not listed here.
+            </p>
+          ) : people.isPending ? (
             <p className="text-sm text-muted-foreground">Searching…</p>
           ) : people.error ? (
             <p role="alert" className="text-sm text-destructive">
@@ -629,9 +636,7 @@ export function AdminTeam({ selfId }: { selfId: string | null }) {
             </p>
           ) : candidates.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              {applied
-                ? `No account matching “${applied}” that is not already on the team.`
-                : "No other accounts yet. They can register on the site first."}
+              {`No account matching “${applied}” that is not already on the team.`}
             </p>
           ) : (
             <div className="overflow-x-auto rounded-lg border">
