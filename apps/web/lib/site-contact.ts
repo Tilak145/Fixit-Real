@@ -2,8 +2,8 @@
  * The one place the site's public contact details live, so the header, footer
  * and policies cannot drift apart.
  */
-export const SITE_PHONE = "(513) 668-6179";
-export const SITE_PHONE_HREF = "tel:+15136686179";
+export const SITE_PHONE = "(234) 419-3363";
+export const SITE_PHONE_HREF = "tel:+12344193363";
 export const SITE_EMAIL = "support@fixitls.com";
 
 /**
